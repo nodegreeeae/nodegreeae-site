@@ -1,0 +1,20 @@
+name: Keep portal database awake
+# Supabase pauses free projects after 7 days with no activity.
+# This pings the portal database twice a week so it never pauses.
+# It reads the public key that's already in portal/sb.js. No secrets needed.
+on:
+  schedule:
+    - cron: "17 15 * * 1,4" # Mondays and Thursdays, 15:17 UTC
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' portal/sb.js | head -1)
+          KEY=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' portal/sb.js | head -1)
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/clients?select=id&limit=1" -H "apikey: $KEY")
+          echo "Supabase answered $CODE"
+          test "$CODE" = "200"
