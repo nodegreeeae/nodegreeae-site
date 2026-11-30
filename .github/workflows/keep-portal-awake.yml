@@ -15,6 +15,14 @@ jobs:
         run: |
           URL=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' portal/sb.js | head -1)
           KEY=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+' portal/sb.js | head -1)
-          CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/clients?select=id&limit=1" -H "apikey: $KEY")
+          BODY=$(curl -s -w '\n%{http_code}' "$URL/rest/v1/clients?select=id&limit=1" -H "apikey: $KEY")
+          CODE=$(echo "$BODY" | tail -1)
           echo "Supabase answered $CODE"
-          test "$CODE" = "200"
+          # The public key can't read client data (row security), so the database
+          # answers "permission denied" (code 42501). That still means it's awake.
+          if [ "$CODE" = "200" ] || echo "$BODY" | grep -q '42501'; then
+            echo "Database is awake"
+          else
+            echo "Database did not answer. It may be paused: restore it at supabase.com"
+            exit 1
+          fi
