@@ -34,7 +34,43 @@
   };
   /* Builds what the client actually sees: Sam's queue + reps they added + the manager filled into every message.
      Steps that need a manager (email, call, bump) stay out until one is known. Everything else works off this. */
+  /* v3 pacing: at most PQ.PACE new companies start on any one day, and a company's first day is its first PQ.FIRST_REPS reps only.
+     Its other day-one connects (more reps, managers, the recruiter) move later. state.v3 is the day the client first opened v3:
+     companies that started before it keep their old schedule, so nothing they already saw moves. Same input, same plan, every load.
+     Item ids never change. */
+  PQ.PACE = 3; PQ.FIRST_REPS = 3;
+  PQ.pace = function (queue, state) {
+    state = state || {};
+    var from = state.v3 != null ? state.v3 : ((state.day && state.day.i) || 0), count = {}, plan = {}, last = 0;
+    var order = queue.companies.map(function (co, i) { return { co: co, i: i }; })
+      .sort(function (a, b) { return ((a.co.start || 0) - (b.co.start || 0)) || (a.i - b.i); });
+    order.forEach(function (o) { var s = o.co.start || 0; if (s < from) { count[s] = (count[s] || 0) + 1; o.fixed = true; } });
+    order.forEach(function (o) {
+      if (o.fixed) return;
+      var s = Math.max(o.co.start || 0, last, from);
+      while ((count[s] || 0) >= PQ.PACE) s++;
+      count[s] = (count[s] || 0) + 1; last = s; plan[o.co.n] = s;
+    });
+    var out = {}, k; for (k in queue) out[k] = queue[k];
+    out.companies = queue.companies.map(function (co) {
+      if (plan[co.n] == null) return co;
+      var c = {}, j, reps = 0; for (j in co) c[j] = co[j];
+      c.start = plan[co.n];
+      c.items = co.items.map(function (it) {
+        if (it.off !== 0 || (it.wave || 1) > 1) return it;
+        var later = null;
+        if (it.kind === 'rep' && !it.find) { reps++; if (reps > PQ.FIRST_REPS) later = 3; }
+        else if (it.kind === 'mgr') later = 1;
+        else if (it.kind === 'rec') later = 3;
+        if (later == null) return it;
+        var m = {}, f; for (f in it) m[f] = it[f]; m.off = later; m.wave = 2; return m;
+      });
+      return c;
+    });
+    return out;
+  };
   PQ.merge = function (queue, state) {
+    queue = PQ.pace(queue, state);
     var ex = (state && state.extra) || {}, out = {}, k;
     for (k in queue) out[k] = queue[k];
     out.companies = queue.companies.map(function (co) {
@@ -75,6 +111,43 @@
       var c2 = {}, j; for (j in co) c2[j] = co[j]; c2.items = items; c2.mgr = m; c2.repTalk = talk; c2.repRef = ref;
       c2.unlocked = !!talk || !!(m && m.fromRep); // a rep has told them who's hiring: manager message + call open up
       return c2;
+    });
+    return out;
+  };
+  /* Where a person stands, in plain words, and the one tap that moves them forward from a search or the People tab.
+     next = [tap field, button label]; open = their next step is a message to send (opens it in focus mode). */
+  PQ.status = function (co, it, s) {
+    var stg = PQ.repStage(s);
+    if (it.kind === 'rec') return !s.done ? { label: 'Not started', tone: 'dim', next: ['done', 'Request sent'] } : s.m1 ? { label: 'Messaged', tone: 'info' } : { label: 'Request sent', tone: 'dim' };
+    if (it.kind === 'mgr') {
+      if (!s.done) return { label: 'Not started', tone: 'dim', next: ['done', 'Request sent'] };
+      if (!s.accepted) return { label: 'Request sent', tone: 'dim', next: ['accepted', 'They accepted'] };
+      if (!s.m1) return co.unlocked && it.dm ? { label: 'Accepted', tone: 'info', open: 'Send message' } : { label: 'Connected', tone: 'info' };
+      if (!s.replied) return { label: 'Messaged', tone: 'info', next: ['replied', 'They replied'] };
+      return { label: 'Replied', tone: 'ok' };
+    }
+    return [
+      { label: 'Not started', tone: 'dim', next: ['done', 'Request sent'] },
+      { label: 'Request sent', tone: 'dim', next: ['accepted', 'They accepted'] },
+      { label: 'Accepted', tone: 'info', open: 'Send message 1' },
+      { label: 'Messaged', tone: 'info', next: ['replied', 'They replied'] },
+      { label: 'Replied', tone: 'ok', next: ['call', 'Call booked'] },
+      { label: 'Replied', tone: 'ok', next: ['call', 'Call booked'] },
+      { label: 'Call booked', tone: 'ok', next: ['talked', 'Call done'] },
+      { label: 'Call done', tone: 'ok', open: 'Send thank-you' },
+      { label: 'Thank-you sent', tone: 'info', next: ['referred', 'They referred me'] },
+      { label: 'Referred', tone: 'ok' }
+    ][stg];
+  };
+  /* Everyone on the list you message: reps (incl. ones the client added), managers, recruiters. */
+  PQ.people = function (queue, state) {
+    var out = [];
+    queue.companies.forEach(function (co) {
+      co.items.forEach(function (it) {
+        if (it.kind !== 'rep' && it.kind !== 'mgr' && it.kind !== 'rec') return;
+        if (it.find) return;
+        out.push({ co: co, it: it, st: PQ.status(co, it, PQ.st(state, it.id)) });
+      });
     });
     return out;
   };
@@ -227,6 +300,7 @@
     m3: 'sent thank-you', referred: 'got the referral', booked: 'manager meeting booked', interview: 'INTERVIEW BOOKED', fu: 'sent a voice memo', undo: 'undid' };
   PQ.describe = function (queue, e) {
     if (e.a === 'suggest') return 'Sent companies for you to check';
+    if (e.a === 'stuck') return 'Asked you for help (Stuck? Text Sam)';
     if (e.a === 'delrep') return 'Removed a rep they had added';
     if (e.a === 'setmgr' || e.a === 'clearmgr') { var mc = /^co(\d+)$/.exec(e.id), cc = mc && queue.companies.filter(function (c) { return String(c.n) === mc[1]; })[0];
       return (cc ? cc.name : 'A company') + ' · ' + (e.a === 'setmgr' ? 'hiring manager is ' + (e.v || '?') + ' (from a rep)' : 'cleared the hiring manager'); }
