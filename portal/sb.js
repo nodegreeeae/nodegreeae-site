@@ -11,7 +11,7 @@
   var MAX_LOG = 3000, MAX_ITEMS = 4000, MAX_QUEUE_BYTES = 400000;
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
-  function fresh() { return { items: {}, log: [], reqs: [], extra: {}, mgr: {}, xn: 0, day: { i: 0, date: null, taps: 0, ts: null }, lastTap: null, lastSeen: null, firstSeen: null }; }
+  function fresh() { return { items: {}, log: [], reqs: [], stuck: [], v3: null, extra: {}, mgr: {}, xn: 0, day: { i: 0, date: null, taps: 0, ts: null }, lastTap: null, lastSeen: null, firstSeen: null }; }
   function norm(s) { var f = fresh(), k; s = s || {}; for (k in f) if (s[k] == null || (typeof f[k] === 'object' && f[k] !== null && typeof s[k] !== 'object')) s[k] = f[k]; return s; }
   function rid() { var B = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', a = new Uint8Array(8), o = '', i; crypto.getRandomValues(a); for (i = 0; i < 8; i++) o += B[a[i] % 62]; return o; }
   function res(status, body) { return { status: status, body: body || {} }; }
@@ -213,6 +213,15 @@
       st.reqs.push({ id: rid(), t: now, text: text }); st.log.push({ id: 'req', a: 'suggest', t: now }); st.lastTap = now;
       return res(200, { ok: true, reqs: copy(st.reqs), now: now });
     }
+    if (op === 'v3') { if (st.v3 == null) st.v3 = (st.day && st.day.i) || 0; return res(200, { ok: true, v3: st.v3, now: now }); }
+    if (op === 'stuck') {
+      var note = typeof b.text === 'string' ? b.text.trim() : '';
+      if (!note || note.length > 1000) return res(400, { error: 'bad_text' });
+      if (!Array.isArray(st.stuck)) st.stuck = [];
+      if (st.stuck.length >= 20) return res(429, { error: 'too_many' });
+      st.stuck.push({ id: rid(), t: now, text: note }); st.log.push({ id: 'stuck', a: 'stuck', t: now }); st.lastTap = now;
+      return res(200, { ok: true, stuck: copy(st.stuck), now: now });
+    }
     if (op === 'test.next' && ME.role === 'admin') { st.day = { i: st.day.i + 1, date: PQ.localDate(), taps: 0, ts: now }; return res(200, { ok: true, day: copy(st.day), now: now }); }
     return res(400, { error: 'bad_op' });
   }
@@ -297,16 +306,16 @@
       });
     }
     if (!/^[0-9a-f-]{36}$/i.test(key)) return Promise.resolve(res(400, { error: 'bad_key' }));
-    if (op === 'admin.reqs') {
-      var done = Array.isArray(b.done) ? b.done.map(String) : [];
+    if (op === 'admin.reqs' || op === 'admin.stuck') {
+      var done = Array.isArray(b.done) ? b.done.map(String) : [], fld = op === 'admin.stuck' ? 'stuck' : 'reqs';
       return sb.from('progress').select('state,rev').eq('client_id', key).maybeSingle().then(function (r) {
         var bad = failed(r); if (bad) return bad;
         if (!r.data) return res(404, { error: 'no_such_client' });
-        var st = norm(r.data.state); st.reqs = st.reqs.filter(function (x) { return done.indexOf(x.id) < 0; });
+        var st = norm(r.data.state); st[fld] = (st[fld] || []).filter(function (x) { return done.indexOf(x.id) < 0; });
         return sb.from('progress').update({ state: st, rev: r.data.rev + 1, updated_at: new Date().toISOString() }).eq('client_id', key).eq('rev', r.data.rev).select('rev').then(function (u) {
           var bad2 = failed(u); if (bad2) return bad2;
           if (!u.data || !u.data.length) return res(503, { error: 'busy' });
-          return res(200, { ok: true, reqs: st.reqs });
+          return res(200, { ok: true, reqs: st.reqs, stuck: st.stuck });
         });
       });
     }
