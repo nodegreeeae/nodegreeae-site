@@ -24,8 +24,8 @@
 <div class="wrap wide acct" id="acct" hidden></div>
 
 <script src="/portal/supabase.js?v=2.119.0"></script>
-<script src="/portal/lib.js?v=4"></script>
-<script src="/portal/sb.js?v=4"></script>
+<script src="/portal/lib.js?v=5"></script>
+<script src="/portal/sb.js?v=5"></script>
 <script>
 (function () {
   'use strict';
@@ -50,6 +50,7 @@
     if (c.role === 'admin') f += '<span class="flag good">You · test page</span>';
     if (!c.queue.companies.length) return f + '<span class="flag gold">No list loaded yet</span>';
     if (tot.interviews) f += '<span class="flag good">' + PQ.plural(tot.interviews, 'interview') + '</span>';
+    if ((s.stuck || []).length) f += '<span class="flag gold">Stuck · text ' + esc(PQ.first(c.name)) + '</span>';
     if ((s.reqs || []).length) f += '<span class="flag gold">' + s.reqs.length + ' to check</span>';
     var started = c.queue.companies.filter(function (co) { return co.items.some(function (i) { return PQ.st(s, i.id).done; }); }).map(function (co) { return co.n; });
     var noMgr = PQ.merge(c.queue, s).companies.filter(function (co) { return !co.mgr && started.indexOf(co.n) >= 0; }).length;
@@ -57,7 +58,7 @@
     if (!s.firstSeen) f += '<span class="flag">Hasn\'t opened it</span>';
     else if (!s.lastTap) f += '<span class="flag">Opened, no taps</span>';
     else if (NOW - s.lastTap > 2 * 864e5) f += '<span class="flag">Quiet ' + Math.floor((NOW - s.lastTap) / 864e5) + ' days</span>';
-    if (t.past || (PQ.tomorrow(c.queue, s).empty && t.d >= PQ.lastDay(c.queue))) f += '<span class="flag">Needs companies</span>';
+    if (t.past || (PQ.tomorrow(PQ.merge(c.queue, s), s).empty && t.d >= PQ.lastDay(PQ.merge(c.queue, s)))) f += '<span class="flag">Needs companies</span>';
     return f;
   }
   function row(c) {
@@ -72,6 +73,11 @@
     h += '<p class="foot" style="margin-top:4px">Day ' + (t.d + 1) + ' · last tap ' + PQ.rel(s.lastTap, NOW) + ' · last opened ' + PQ.rel(s.lastSeen, NOW) + ' · ' + tot.started + ' of ' + tot.companies + ' companies started</p>';
     h += '<div class="nums"><div><b>' + t.done + '/' + t.total + '</b><span>Today</span></div><div><b>' + tot.sent + '</b><span>Steps done</span></div><div><b>' + tot.accepted + '</b><span>Accepted</span></div><div><b>' + tot.replies + '</b><span>Replies</span></div>' +
          '<div><b>' + tot.repCalls + '</b><span>Rep calls</span></div><div><b>' + tot.referrals + '</b><span>Referrals</span></div><div><b>' + tot.meetings + '</b><span>Mgr meetings</span></div><div class="' + (tot.interviews ? 'hot' : '') + '"><b>' + tot.interviews + '</b><span>Interviews</span></div></div>';
+    if ((s.stuck || []).length) {
+      h += '<div class="plain gold reqs"><h3>' + esc(PQ.first(c.name)) + ' is stuck. Text them back.</h3>' + s.stuck.map(function (r) {
+        return '<div class="msg">' + esc(r.text) + '</div><div class="acts"><button class="b sm" data-act="stuckdone" data-key="' + c.key + '" data-id="' + esc(r.id) + '">Texted them</button><span class="lab">sent ' + PQ.rel(r.t, NOW) + '</span></div>';
+      }).join('') + '</div>';
+    }
     if ((s.reqs || []).length) {
       h += '<div class="plain gold reqs"><h3>' + esc(PQ.first(c.name)) + ' found companies. Check them before they go in.</h3>' + s.reqs.map(function (r) {
         return '<div class="msg">' + esc(r.text) + '</div><div class="acts"><button class="b sm" data-act="reqdone" data-key="' + c.key + '" data-id="' + esc(r.id) + '">Handled</button><span class="lab">sent ' + PQ.rel(r.t, NOW) + '</span></div>';
@@ -126,6 +132,7 @@
     var act = b.getAttribute('data-act'), key = b.getAttribute('data-key');
     var c = CLIENTS.filter(function (x) { return x.key === key; })[0];
     if (act === 'copylink') { PQ.copy(link(), b); return; }
+    if (act === 'stuckdone') { PQ.api({ op: 'admin.stuck', key: key, done: [b.getAttribute('data-id')] }, HDR).then(function () { load(); }); return; }
     if (act === 'reqdone') { PQ.api({ op: 'admin.reqs', key: key, done: [b.getAttribute('data-id')] }, HDR).then(function () { load(); }); return; }
     if (act === 'del') {
       if (ARMED !== key) { ARMED = key; render(); return; }
