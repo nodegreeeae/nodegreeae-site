@@ -151,6 +151,20 @@
     });
     return out;
   };
+  /* Interviews. Rounds in their usual order; the mock call and the final can swap, and not every company has a peer round. */
+  PQ.IV = [['rec', 'Recruiter screen'], ['mgr', 'Hiring manager'], ['mock', 'Mock call'], ['peer', 'Peer or panel'], ['vp', 'Final round'], ['offer', 'Offer']];
+  PQ.ivLabel = function (k) { for (var i = 0; i < PQ.IV.length; i++) if (PQ.IV[i][0] === k) return PQ.IV[i][1]; return k; };
+  PQ.iv = function (state, co) { var v = (state && state.iv && state.iv[co.n]) || {}; return { pass: v.pass || {}, when: v.when || {}, who: v.who || {}, out: v.out || null }; };
+  /* The round they're on: one with a date that isn't passed yet (soonest first), else the first one after the last round they passed.
+     The peer round is skipped unless they gave it a date or a name. */
+  PQ.ivRound = function (state, co) {
+    var v = PQ.iv(state, co), keys = PQ.IV.map(function (s) { return s[0]; }), last = -1;
+    var dated = keys.filter(function (k) { return v.when[k] && !v.pass[k]; }).sort(function (a, b) { return v.when[a] < v.when[b] ? -1 : 1; });
+    if (dated.length) return dated[0];
+    keys.forEach(function (k, i) { if (v.pass[k]) last = i; });
+    var open = keys.filter(function (k, i) { return i > last && (k !== 'peer' || v.who.peer); });
+    return open[0] || 'offer';
+  };
   PQ.lastDay = function (queue) { var m = 0; PQ.each(queue, function (co, it) { var d = PQ.dayOf(co, it); if (d != null && d > m) m = d; }); return m; };
   PQ.interview = function (state, co) { return !!PQ.st(state, 'co' + co.n).interview; };
 
@@ -300,7 +314,9 @@
     m3: 'sent thank-you', referred: 'got the referral', booked: 'manager meeting booked', interview: 'INTERVIEW BOOKED', fu: 'sent a voice memo', undo: 'undid' };
   PQ.describe = function (queue, e) {
     if (e.a === 'suggest') return 'Sent companies for you to check';
-    if (e.a === 'stuck') return 'Asked you for help (Stuck? Text Sam)';
+    if (e.a === 'stuck') return 'Sent you a note';
+    if (e.a === 'iv') { var mi = /^co(\d+)$/.exec(e.id), ci = mi && queue.companies.filter(function (c) { return String(c.n) === mi[1]; })[0];
+      return (ci ? ci.name : 'A company') + ' · interview: ' + String(e.v || '').replace(/\b(rec|mgr|mock|peer|vp|offer)\b/g, function (k) { return PQ.ivLabel(k).toLowerCase(); }); }
     if (e.a === 'delrep') return 'Removed a rep they had added';
     if (e.a === 'setmgr' || e.a === 'clearmgr') { var mc = /^co(\d+)$/.exec(e.id), cc = mc && queue.companies.filter(function (c) { return String(c.n) === mc[1]; })[0];
       return (cc ? cc.name : 'A company') + ' · ' + (e.a === 'setmgr' ? 'hiring manager is ' + (e.v || '?') + ' (from a rep)' : 'cleared the hiring manager'); }
