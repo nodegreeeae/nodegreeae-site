@@ -11,7 +11,7 @@
   var MAX_LOG = 3000, MAX_ITEMS = 4000, MAX_QUEUE_BYTES = 400000;
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
-  function fresh() { return { items: {}, log: [], reqs: [], stuck: [], v3: null, extra: {}, mgr: {}, xn: 0, day: { i: 0, date: null, taps: 0, ts: null }, lastTap: null, lastSeen: null, firstSeen: null }; }
+  function fresh() { return { items: {}, log: [], reqs: [], stuck: [], iv: {}, ans: {}, v3: null, extra: {}, mgr: {}, xn: 0, day: { i: 0, date: null, taps: 0, ts: null }, lastTap: null, lastSeen: null, firstSeen: null }; }
   function norm(s) { var f = fresh(), k; s = s || {}; for (k in f) if (s[k] == null || (typeof f[k] === 'object' && f[k] !== null && typeof s[k] !== 'object')) s[k] = f[k]; return s; }
   function rid() { var B = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', a = new Uint8Array(8), o = '', i; crypto.getRandomValues(a); for (i = 0; i < 8; i++) o += B[a[i] % 62]; return o; }
   function res(status, body) { return { status: status, body: body || {} }; }
@@ -212,6 +212,37 @@
       if (st.reqs.length >= 20) return res(429, { error: 'too_many' });
       st.reqs.push({ id: rid(), t: now, text: text }); st.log.push({ id: 'req', a: 'suggest', t: now }); st.lastTap = now;
       return res(200, { ok: true, reqs: copy(st.reqs), now: now });
+    }
+    if (op === 'iv') {
+      co = Number(b.co); var sg = String(b.stage || ''), what = '';
+      if (!Number.isInteger(co) || !CLIENT.queue.companies.some(function (c) { return c.n === co; })) return res(400, { error: 'bad_company' });
+      if (['rec', 'mgr', 'mock', 'peer', 'vp', 'offer'].indexOf(sg) < 0) return res(400, { error: 'bad_stage' });
+      if (!st.iv || typeof st.iv !== 'object') st.iv = {};
+      var v = st.iv[co] || (st.iv[co] = { pass: {}, when: {}, who: {}, out: null });
+      ['pass', 'when', 'who'].forEach(function (f) { if (!v[f] || typeof v[f] !== 'object') v[f] = {}; });
+      if (b.pass === true) { v.pass[sg] = now; v.out = null; what = 'passed ' + sg; }
+      else if (b.pass === false) { delete v.pass[sg]; what = 'undid ' + sg; }
+      if (b.out === true) { v.out = { stage: sg, t: now }; what = 'did not move on at ' + sg; }
+      else if (b.out === false) { v.out = null; what = 'back in at ' + sg; }
+      if (b.when !== undefined) { if (DATE_RE.test(b.when || '')) { v.when[sg] = b.when; what = sg + ' on ' + b.when; } else delete v.when[sg]; }
+      if (b.who !== undefined) {
+        name = b.who && typeof b.who.name === 'string' ? b.who.name.trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+        url = b.who && typeof b.who.url === 'string' ? b.who.url.trim() : ''; if (!LI_RE.test(url)) url = '';
+        if (name) { v.who[sg] = { name: name, url: url, t: now }; what = sg + ' with ' + name; } else delete v.who[sg];
+      }
+      if (what) st.log.push({ id: 'co' + co, a: 'iv', t: now, v: what });
+      if (st.log.length > MAX_LOG) st.log = st.log.slice(-MAX_LOG);
+      st.lastTap = now;
+      return res(200, { ok: true, iv: copy(st.iv), now: now });
+    }
+    if (op === 'ans') {
+      var key = String(b.k || ''), val = typeof b.text === 'string' ? b.text.trim() : '';
+      if (!/^[a-z0-9_]{1,24}$/.test(key) || val.length > 3000) return res(400, { error: 'bad_answer' });
+      if (!st.ans || typeof st.ans !== 'object') st.ans = {};
+      if (!st.ans[key] && Object.keys(st.ans).length >= 80) return res(429, { error: 'too_many' });
+      if (val) st.ans[key] = val; else delete st.ans[key];
+      st.lastTap = now;
+      return res(200, { ok: true, ans: copy(st.ans), now: now });
     }
     if (op === 'v3') { if (st.v3 == null) st.v3 = (st.day && st.day.i) || 0; return res(200, { ok: true, v3: st.v3, now: now }); }
     if (op === 'stuck') {
