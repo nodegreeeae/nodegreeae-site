@@ -24,8 +24,8 @@
 <div class="wrap wide acct" id="acct" hidden></div>
 
 <script src="/portal/supabase.js?v=2.119.0"></script>
-<script src="/portal/lib.js?v=5"></script>
-<script src="/portal/sb.js?v=5"></script>
+<script src="/portal/lib.js?v=6"></script>
+<script src="/portal/sb.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -50,7 +50,7 @@
     if (c.role === 'admin') f += '<span class="flag good">You · test page</span>';
     if (!c.queue.companies.length) return f + '<span class="flag gold">No list loaded yet</span>';
     if (tot.interviews) f += '<span class="flag good">' + PQ.plural(tot.interviews, 'interview') + '</span>';
-    if ((s.stuck || []).length) f += '<span class="flag gold">Stuck · text ' + esc(PQ.first(c.name)) + '</span>';
+    if ((s.stuck || []).length) f += '<span class="flag gold">Note · text ' + esc(PQ.first(c.name)) + '</span>';
     if ((s.reqs || []).length) f += '<span class="flag gold">' + s.reqs.length + ' to check</span>';
     var started = c.queue.companies.filter(function (co) { return co.items.some(function (i) { return PQ.st(s, i.id).done; }); }).map(function (co) { return co.n; });
     var noMgr = PQ.merge(c.queue, s).companies.filter(function (co) { return !co.mgr && started.indexOf(co.n) >= 0; }).length;
@@ -73,8 +73,17 @@
     h += '<p class="foot" style="margin-top:4px">Day ' + (t.d + 1) + ' · last tap ' + PQ.rel(s.lastTap, NOW) + ' · last opened ' + PQ.rel(s.lastSeen, NOW) + ' · ' + tot.started + ' of ' + tot.companies + ' companies started</p>';
     h += '<div class="nums"><div><b>' + t.done + '/' + t.total + '</b><span>Today</span></div><div><b>' + tot.sent + '</b><span>Steps done</span></div><div><b>' + tot.accepted + '</b><span>Accepted</span></div><div><b>' + tot.replies + '</b><span>Replies</span></div>' +
          '<div><b>' + tot.repCalls + '</b><span>Rep calls</span></div><div><b>' + tot.referrals + '</b><span>Referrals</span></div><div><b>' + tot.meetings + '</b><span>Mgr meetings</span></div><div class="' + (tot.interviews ? 'hot' : '') + '"><b>' + tot.interviews + '</b><span>Interviews</span></div></div>';
+    var ivs = q.companies.filter(function (co) { return PQ.interview(s, co); });
+    if (ivs.length) {
+      h += '<div class="plain gold reqs"><h3>Interviews</h3>' + ivs.map(function (co) {
+        var v = PQ.iv(s, co), r = PQ.ivRound(s, co), passed = PQ.IV.filter(function (x) { return v.pass[x[0]]; }).map(function (x) { return x[1]; });
+        var need = Object.keys(v.who).filter(function (k) { return !(co.iv && co.iv[k] && co.iv[k].notes); }).map(function (k) { return v.who[k].name + ' (' + PQ.ivLabel(k) + ')'; });
+        return '<p><b>' + esc(co.name) + '</b> · ' + (v.pass.offer ? 'offer accepted' : v.out ? 'didn\'t move on at ' + esc(PQ.ivLabel(v.out.stage)) : 'next: ' + esc(PQ.ivLabel(r)) + (v.when[r] ? ' on ' + esc(v.when[r]) : ', no date yet')) +
+          (passed.length ? ' · passed: ' + esc(passed.join(', ')) : '') + (need.length ? ' · <b>card needed: ' + esc(need.join(', ')) + '</b>' : '') + '</p>';
+      }).join('') + '</div>';
+    }
     if ((s.stuck || []).length) {
-      h += '<div class="plain gold reqs"><h3>' + esc(PQ.first(c.name)) + ' is stuck. Text them back.</h3>' + s.stuck.map(function (r) {
+      h += '<div class="plain gold reqs"><h3>' + esc(PQ.first(c.name)) + ' sent you a note. Text them back.</h3>' + s.stuck.map(function (r) {
         return '<div class="msg">' + esc(r.text) + '</div><div class="acts"><button class="b sm" data-act="stuckdone" data-key="' + c.key + '" data-id="' + esc(r.id) + '">Texted them</button><span class="lab">sent ' + PQ.rel(r.t, NOW) + '</span></div>';
       }).join('') + '</div>';
     }
