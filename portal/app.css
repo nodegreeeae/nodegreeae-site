@@ -345,3 +345,23 @@ input.ivwhen{width:auto;min-width:170px;padding:7px 10px;min-height:36px}
 .ivmore>.in{padding:10px 0 0;display:grid;gap:8px;font-size:13.5px}
 .ivq textarea{overflow:hidden;resize:none}
 .ivadd>summary{padding:14px 16px;font-size:14px;color:var(--fg);display:flex;justify-content:space-between}
+/* Interviews: one column on a phone, two on a computer */
+.ivcols{display:flex;flex-direction:column;min-width:0}
+.ivside,.ivmain{display:contents}
+.iv-a{order:1;border-top:0}
+.iv-b{order:2}
+.iv-c{order:3}
+.iv-d{order:4}
+.iv-b,.iv-c,.iv-d{min-width:0}
+@media (min-width:1100px){
+  body.v-interviews:not(.signed-out) .app{max-width:1320px}
+  body.v-interviews:not(.signed-out) .wrap{max-width:none}
+  body.v-interviews .top,body.v-interviews .tbar{max-width:680px}
+  body.v-interviews .copanel{overflow:clip}
+  .ivcols{display:grid;grid-template-columns:minmax(300px,340px) minmax(0,1fr);align-items:start}
+  .ivside{display:block;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}
+  .ivmain{display:block;border-left:1px solid var(--line);min-height:100%}
+  .ivmain>.iv-b>.ivsec:first-child{border-top:0}
+  .ivside .ivfacts{grid-template-columns:1fr}
+  .ivstages{flex-wrap:wrap;overflow:visible}
+}
