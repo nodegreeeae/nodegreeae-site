@@ -1,6 +1,102 @@
 {
   "weeks": [
     {
+      "id": "2026-11-30",
+      "label": "Week of Nov 30, 2026",
+      "jobs": [
+        {
+          "company": "Tive",
+          "score": "91.7",
+          "role": "SDR",
+          "city": "Boston",
+          "pay": "$50-55K base + uncapped bonus",
+          "note": "0-2 yrs experience",
+          "url": "https://www.linkedin.com/jobs/view/4365556499"
+        },
+        {
+          "company": "Hightouch",
+          "score": "89.8",
+          "role": "SDR",
+          "city": "San Francisco",
+          "pay": "",
+          "note": "Pay not listed. Degree preferred, not required",
+          "url": "https://www.linkedin.com/jobs/view/4479715018"
+        },
+        {
+          "company": "Pylon",
+          "score": "88.7",
+          "role": "SDR",
+          "city": "San Francisco",
+          "pay": "$80K base + $30K commission",
+          "note": "In office",
+          "url": "https://www.linkedin.com/jobs/view/4488458623"
+        },
+        {
+          "company": "Gong",
+          "score": "87.0",
+          "role": "SDR",
+          "city": "San Francisco / Austin",
+          "pay": "$90K OTE",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4497248417"
+        },
+        {
+          "company": "Box",
+          "score": "86.4",
+          "role": "BDR",
+          "city": "Austin",
+          "pay": "$65-101.5K",
+          "note": "1+ yr preferred, 3 days in office",
+          "url": "https://www.linkedin.com/jobs/view/4496376316"
+        },
+        {
+          "company": "Profisee",
+          "score": "85.8",
+          "role": "BDR",
+          "city": "Alpharetta, GA (hybrid)",
+          "pay": "",
+          "note": "Pay not listed",
+          "url": "https://www.linkedin.com/jobs/view/4494959074"
+        },
+        {
+          "company": "Autodesk",
+          "score": "85.5",
+          "role": "BDR",
+          "city": "Raleigh / Denver",
+          "pay": "$58-104K OTE",
+          "note": "Bachelor's degree",
+          "url": "https://www.linkedin.com/jobs/view/4476852603"
+        },
+        {
+          "company": "LaunchDarkly",
+          "score": "84.9",
+          "role": "Inbound SDR",
+          "city": "Boston (hybrid)",
+          "pay": "$87-119K target pay",
+          "note": "1+ yr SDR/BDR experience",
+          "url": "https://www.linkedin.com/jobs/view/4480174612"
+        },
+        {
+          "company": "Avetta",
+          "score": "84.8",
+          "role": "SDR",
+          "city": "Lehi, UT (hybrid)",
+          "pay": "$24/hr base + commission",
+          "note": "6+ months sales experience",
+          "url": "https://www.linkedin.com/jobs/view/4494885934"
+        },
+        {
+          "company": "Branch",
+          "score": "84.0",
+          "role": "SDR",
+          "city": "Austin",
+          "pay": "",
+          "note": "Pay not listed. Degree preferred",
+          "url": "https://www.linkedin.com/jobs/view/4450827311"
+        }
+      ]
+    },
+    {
       "id": "2026-11-23",
       "label": "Week of Nov 23, 2026",
       "jobs": [
@@ -290,6 +386,102 @@
     }
   ],
   "remote": [
+    {
+      "id": "2026-11-30",
+      "label": "Week of Nov 30, 2026",
+      "jobs": [
+        {
+          "company": "ScaleOps",
+          "score": "94.7",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "",
+          "note": "Pay not listed. 1-2 yrs B2B sales experience",
+          "url": "https://www.linkedin.com/jobs/view/4488867391"
+        },
+        {
+          "company": "Freshpaint",
+          "score": "91.6",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "$80-86K",
+          "note": "Up to 1 yr experience",
+          "url": "https://www.linkedin.com/jobs/view/4494994202"
+        },
+        {
+          "company": "Sanity",
+          "score": "86.2",
+          "role": "Outbound SDR",
+          "city": "Remote",
+          "pay": "",
+          "note": "Pay not listed",
+          "url": "https://www.linkedin.com/jobs/view/4255075662"
+        },
+        {
+          "company": "FloQast",
+          "score": "86.2",
+          "role": "BDR, West Coast",
+          "city": "Remote",
+          "pay": "$85-95K OTE",
+          "note": "2+ yrs customer-facing or accounting experience",
+          "url": "https://www.linkedin.com/jobs/view/4481299252"
+        },
+        {
+          "company": "Monte Carlo",
+          "score": "86.0",
+          "role": "Strategic SDR",
+          "city": "Remote",
+          "pay": "",
+          "note": "Pay not listed. 1+ yr experience",
+          "url": "https://www.linkedin.com/jobs/view/4483989442"
+        },
+        {
+          "company": "Bloomerang",
+          "score": "85.2",
+          "role": "Outbound BDR",
+          "city": "Remote",
+          "pay": "$75K OTE",
+          "note": "1+ yr sales experience",
+          "url": "https://www.linkedin.com/jobs/view/4494235524"
+        },
+        {
+          "company": "Atlassian",
+          "score": "82.7",
+          "role": "SDR, Public Sector",
+          "city": "Remote or Austin",
+          "pay": "$67-106K base",
+          "note": "2+ yrs prospecting experience",
+          "url": "https://www.linkedin.com/jobs/view/4496551320"
+        },
+        {
+          "company": "Docker",
+          "score": "81.8",
+          "role": "BDR",
+          "city": "Remote",
+          "pay": "$59.5-85K OTE",
+          "note": "1+ yr outbound sales",
+          "url": "https://www.linkedin.com/jobs/view/4438573110"
+        },
+        {
+          "company": "BILL",
+          "score": "80.8",
+          "role": "BDR",
+          "city": "Remote",
+          "pay": "$64-88K",
+          "note": "Pay depends on location",
+          "url": "https://www.linkedin.com/jobs/view/4436428741"
+        },
+        {
+          "company": "GitLab",
+          "score": "80.5",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "$53-75K base",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4470985815"
+        }
+      ]
+    },
     {
       "id": "2026-11-23",
       "label": "Week of Nov 23, 2026",
