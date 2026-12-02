@@ -10,7 +10,7 @@
 <title>Client portal · No Degree AE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/portal/app.css?v=7">
+<link rel="stylesheet" href="/portal/app.css?v=8">
 </head>
 <body>
 <div class="app">
@@ -74,7 +74,7 @@
   // Sam can open any client's page read-only from his dashboard: /portal/#ro=<client id>. Row-level security decides if that's allowed.
   var RO = /^#ro=/.test(location.hash), ROID = RO ? location.hash.slice(4) : null;
   var RAW = null, Q = null, S = null, NAME = '', LABEL = '', VIEW = 'today', OPEN = {}, outbox = [], sending = false;
-  var DRAFT = '', REPDRAFT = {}, MGRDRAFT = {}, FILTER = 'all', ACC = {}, CHECKED = {};
+  var DRAFT = '', REPDRAFT = {}, MGRDRAFT = {}, ACC = {}, CHECKED = {};
   var F = { on: false, cur: null, pin: null, skip: [], stuck: false, stuckOnly: false, note: '' };
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view'), banner = $('#banner'), saveEl = $('#save'), focusEl = $('#focus');
@@ -344,7 +344,7 @@
       '<p class="lab">Posting shows 100+ applicants or says it\'s closing soon? Don\'t wait for the referral: apply today, then ask a rep to flag you to the manager.</p></div>';
   }
   function coHead(co, prog, done) {
-    return '<summary class="cohead"><span class="t"><b>' + esc(co.name) + '<span class="score">' + esc(co.score) + '</span>' + (co.yours ? '<span class="score">You found it</span>' : '') + (PQ.interview(S, co) ? '<span class="iv">Interview</span>' : '') + '</b><small>' + coMeta(co) + '</small></span>' +
+    return '<summary class="cohead"><span class="t"><b>' + esc(co.name) + (co.yours ? '<span class="score">You found it</span>' : '') + (PQ.interview(S, co) ? '<span class="iv">Interview</span>' : '') + '</b><small>' + coMeta(co) + '</small></span>' +
       '<span class="prog' + (done ? ' done' : '') + '">' + (done ? I.check + 'Done' : prog) + I.chev + '</span></summary>';
   }
   function teaser() {
@@ -450,52 +450,72 @@
     return '<div class="today">' + h + '</div>';
   }
   function personRow(p, withAct) {
-    var a = withAct && !RO && p.st.next, o = withAct && !RO && p.st.open;
+    var a = withAct && !RO && p.st.next, o = withAct && !RO && (p.memo ? 'Send voice memo' : p.st.open);
     return '<div class="rrow"><button type="button" class="l" data-pin="' + esc(p.it.id) + '">' + av(p.it.name) + '<div><b>' + esc(p.it.name) + '</b><small>' + esc(p.co.name) + ' · ' + esc((KIND[p.it.kind] || ['Rep'])[0]) + '</small></div></button><span class="r">' +
-      (a ? '<button class="btn primary sm" type="button" data-pa="' + a[0] + '" data-id="' + esc(p.it.id) + '">' + esc(a[1]) + '</button>' :
-       o ? '<button class="btn primary sm" type="button" data-pin="' + esc(p.it.id) + '">' + esc(o) + '</button>' :
+      (o ? '<button class="btn primary sm" type="button" data-pin="' + esc(p.it.id) + '">' + esc(o) + '</button>' :
+       a ? '<button class="btn sm" type="button" data-pa="' + a[0] + '" data-id="' + esc(p.it.id) + '">' + esc(a[1]) + '</button>' :
        '<span class="tag t-' + p.st.tone + '">' + esc(p.st.label) + '</span>') + '</span></div>';
   }
+  /* People: whoever needs a message from you is on top. Everyone else is one line until it's opened. */
   function renderPeople() {
-    var all = PQ.people(Q, S).filter(function (p) { return st(p.it.id).done; }), f = FILTER;
-    var list = all.filter(function (p) {
-      var s = st(p.it.id);
-      if (f === 'talking') return !!s.accepted;
-      if (f === 'waiting') return !s.accepted;
-      return true;
+    var all = PQ.people(Q, S).filter(function (p) { return st(p.it.id).done; }), move = [], wait = [], done = [];
+    all.forEach(function (p) {
+      if (p.st.open) move.push(p);
+      else if (p.it.fu && PQ.fuDue(S, p.co, p.it)) { p.memo = 1; move.push(p); }
+      else if (!p.st.next && p.st.tone === 'ok') done.push(p);
+      else wait.push(p);
     });
-    var order = { ok: 0, info: 1, dim: 2 }; list.sort(function (a, b) { return order[a.st.tone] - order[b.st.tone]; });
-    return '<h1 class="hello">People</h1><p class="subline">Everyone you\'ve reached out to, and where each one stands. Tap the button to move them forward.</p>' +
-      '<div class="filters" role="group" aria-label="Filter">' + [['all', 'Everyone', all.length], ['talking', 'Accepted', all.filter(function (p) { return st(p.it.id).accepted; }).length], ['waiting', 'Waiting to accept', all.filter(function (p) { return !st(p.it.id).accepted; }).length]].map(function (x) {
-        return '<button type="button" data-filter="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + ' · ' + x[2] + '</button>'; }).join('') + '</div>' +
-      '<div class="panel">' + (list.length ? '<div class="rhead"><span>Person</span><span>Where it stands</span></div>' + list.map(function (p) { return personRow(p, true); }).join('') : '<p class="empty">No one here yet. Send today\'s requests first.</p>') + '</div>';
+    var order = { ok: 0, info: 1, dim: 2 }; wait.sort(function (a, b) { return order[a.st.tone] - order[b.st.tone]; });
+    var rows = function (l) { return l.map(function (p) { return personRow(p, true); }).join(''); }, h = '<h1 class="hello">People</h1>';
+    if (!all.length) return '<div class="today">' + h + '<div class="panel" style="margin-top:16px"><p class="empty">No one here yet. Send today\'s requests first.</p></div></div>';
+    h += '<section class="sec"><div class="sech"><h2>Your move</h2><span>' + move.length + '</span></div><div class="panel">' + (move.length ? rows(move) : '<p class="empty">Nobody needs a message from you right now.</p>') + '</div></section>';
+    if (wait.length) h += fold('pp-wait', 'Waiting on them', wait.length, 'Tap the button the moment something changes.', rows(wait));
+    if (done.length) h += fold('pp-done', 'Done', done.length, '', rows(done));
+    return '<div class="today">' + h + '</div>';
   }
+  /* What a step is, in a few words. */
+  function stepLabel(s) {
+    var i = s.e.it, x = st(i.id), f = first(i.name || ''), stg = PQ.repStage(x);
+    if (s.type === 'chk') return 'Check if ' + f + ' accepted';
+    if (!isPerson(i) || i.find) return titleOf(i);
+    if (!x.done) return 'Connect with ' + f;
+    if (i.kind === 'rep') return ({ 2: 'Send message 1 to ', 4: 'Lock in a time with ', 5: 'Set up the call with ', 6: 'Do the call with ', 7: 'Send a thank-you to ' }[stg] || (stg === 3 ? 'Send a voice memo to ' : 'Follow up with ')) + f;
+    return (x.m1 ? 'Send a voice memo to ' : 'Message ') + f;
+  }
+  function coLine(key, label, right, body) {
+    return det(key, 'coline', '<summary><span>' + esc(label) + '</span><span>' + esc(String(right == null ? '' : right)) + I.chev + '</span></summary>', body);
+  }
+  /* Companies: one line each. Open one and it shows the next step; the rest sits behind lines. */
   function renderCompanies() {
-    var h = '<h1 class="hello">Companies</h1><p class="subline">Your list, best fit first. Tap Interview booked the moment one lands. Sam sees it right away.</p>';
-    if (Q.pitch && Q.pitch.length) h += det('pitch', 'panel copanel', '<summary class="cohead"><span class="t"><b>Your pitch</b><small>Use it on every call</small></span>' + I.chev + '</summary>', '<div class="coinfo">' + Q.pitch.map(function (p) { return '<p>' + marked(p) + '</p>'; }).join('') + '</div>');
-    if (Q.loom) h += det('loom', 'panel copanel', '<summary class="cohead"><span class="t"><b>Record your Loom</b><small>60-90 seconds, once</small></span>' + I.chev + '</summary>', '<div class="coinfo"><div class="msg">' + marked(Q.loom) + '</div><p class="fill">Phone camera, one take. Paste the link wherever you see [Loom link].</p></div>');
+    var h = '<h1 class="hello">Companies</h1><p class="subline">Best fit first. Tap one to see what\'s next.</p><div class="colist">', todo = steps();
     var tiers = {}; Q.companies.forEach(function (c) { (tiers[c.tier] = tiers[c.tier] || []).push(c); });
     Object.keys(tiers).sort().forEach(function (tr) {
-      var T = Q.tiers && Q.tiers[tr];
-      h += T ? '<div class="tier"><h2>' + esc(T[0]) + '</h2><p>' + esc(T[1]) + '</p></div>' : '<div class="tier"></div>';
-      h += '<div class="cogrid">';
       tiers[tr].forEach(function (co) {
         var iv = PQ.interview(S, co), hideBump = PQ.bumpHidden(S, co);
         var items = co.items.filter(function (i) { return i.kind === 'prep' ? iv : !(i.kind === 'bump' && hideBump && !st(i.id).done); });
-        var d = items.filter(function (i) { return st(i.id).done; }).length;
-        var ivBox = '<div class="coinfo" style="padding-top:0"><div class="acts">' + (iv ? '<span class="tag t-ok">Interview booked</span>' + (RO ? '' : undo('co' + co.n)) : (RO ? '' : '<button type="button" class="btn sm" data-act="interview" data-id="co' + co.n + '">' + I.cal + 'Interview booked</button>')) + '</div></div>';
-        h += det('co' + co.n, 'panel copanel', coHead(co, d + ' of ' + items.length, d === items.length && items.length > 0), coInfo(co) + ivBox + mgrBox(co) + items.map(function (i) { return card({ co: co, it: i }); }).join('') + addRepBox(co));
+        var d = items.filter(function (i) { return st(i.id).done; }).length, ppl = items.filter(isPerson), other = items.filter(function (i) { return !isPerson(i); });
+        var nx = todo.filter(function (s) { return s.e.co.n === co.n; })[0], cards = function (l) { return '<div class="cards">' + l.map(function (i) { return card({ co: co, it: i }); }).join('') + '</div>'; };
+        var b = '<div class="conext">' + (nx ? '<div><small>Next</small><b>' + esc(stepLabel(nx)) + '</b></div><button type="button" class="btn primary sm" data-pin="' + esc(nx.e.it.id) + '">Open</button>'
+          : '<div><small>Next</small><b>' + (items.length && d === items.length ? 'All done here.' : 'Nothing to do here today.') + '</b></div>') + '</div>';
+        b += '<div class="coacts">' + (iv ? '<span class="tag t-ok">Interview booked</span><button type="button" class="btn sm" data-tab="interviews">Prep here</button>' + (RO ? '' : undo('co' + co.n)) : (RO ? '' : '<button type="button" class="btn sm" data-act="interview" data-id="co' + co.n + '">' + I.cal + 'Interview booked</button>')) + '</div>';
+        if (ppl.length) b += coLine('cp' + co.n, 'People', ppl.length, cards(ppl));
+        if (other.length) b += coLine('cs' + co.n, 'Other steps', other.length, cards(other));
+        b += coLine('ca' + co.n, 'About ' + co.name, '', coInfo(co));
+        b += coLine('cm' + co.n, 'Hiring manager', co.mgr ? co.mgr.name : 'Not confirmed', mgrBox(co));
+        h += det('co' + co.n, 'panel copanel', coHead(co, d + ' of ' + items.length, d === items.length && items.length > 0), b + addRepBox(co));
       });
-      h += '</div>';
     });
-    var reqs = S.reqs || [];
-    h += '<section class="sec"><div class="sech"><h2>Found a company you want?</h2></div><div class="panel"><div class="coinfo" style="padding-top:14px"><p class="lab">Paste job links or company names, one per line. Sam checks every one (score, pay, who they actually hire) before it goes in your queue.</p>' +
+    h += '</div><div class="cofolds">';
+    var reqs = S.reqs || [], box = function (x) { return '<div class="coinfo" style="padding-top:14px">' + x + '</div>'; };
+    if (Q.pitch && Q.pitch.length) h += fold('pitch', 'Your pitch', '', '', box('<p class="lab">Use it on every call.</p>' + Q.pitch.map(function (p) { return '<p>' + marked(p) + '</p>'; }).join('')));
+    if (Q.loom) h += fold('loom', 'Record your Loom', '', '', box('<div class="msg">' + marked(Q.loom) + '</div><p class="fill">60 to 90 seconds, phone camera, one take. Paste the link wherever you see [Loom link].</p>'));
+    h += fold('add', 'Add a company', reqs.length ? reqs.length + ' with Sam' : '', '', box('<p class="lab">Paste job links or company names, one per line. Sam checks every one (score, pay, who they actually hire) before it goes in your queue.</p>' +
       '<textarea id="add-text" class="plaintext" ' + (RO ? 'disabled ' : '') + 'placeholder="https://www.linkedin.com/jobs/view/...&#10;Acme, SDR, Atlanta">' + esc(DRAFT) + '</textarea>' +
       (RO ? '' : '<div class="acts"><button type="button" class="btn primary sm" data-act="suggest">Send to Sam</button></div>') +
-      (reqs.length ? '<p class="lab">Sam\'s checking these. The good ones show up in your queue with everything written.</p>' + reqs.map(function (r) { return '<div class="msg">' + esc(r.text) + '</div>'; }).join('') : '') + '</div></div></section>';
-    if (Q.cut && Q.cut.length) h += sec('Checked and cut', '', '', '<div class="coinfo" style="padding-top:14px">' + Q.cut.map(function (c) { return '<p class="lab"><b>' + esc(c[0]) + '.</b> ' + esc(c[1]) + '</p>'; }).join('') + '</div>');
-    if (Q.outro) h += '<div class="foot"><div class="tip"><h3>' + esc(Q.outro[0]) + '</h3><p>' + esc(Q.outro[1]) + '</p></div></div>';
-    return h;
+      (reqs.length ? '<p class="lab">Sam\'s checking these. The good ones show up in your queue with everything written.</p>' + reqs.map(function (r) { return '<div class="msg">' + esc(r.text) + '</div>'; }).join('') : '')));
+    if (Q.cut && Q.cut.length) h += fold('cut', 'Checked and cut', Q.cut.length, '', box(Q.cut.map(function (c) { return '<p class="lab"><b>' + esc(c[0]) + '.</b> ' + esc(c[1]) + '</p>'; }).join('')));
+    if (Q.outro) h += fold('outro', esc(Q.outro[0]), '', '', box('<p>' + esc(Q.outro[1]) + '</p>'));
+    return '<div class="today">' + h + '</div></div>';
   }
   function render() {
     if (!Q) return;
@@ -789,7 +809,6 @@
     if (d.start) { F.skip = []; focusOpen(); return; }
     if (d.stuck || act === 'stuck') { if (RO) return; if (F.on) { F.stuck = true; renderFocus(); var ta = document.getElementById('stucktxt'); if (ta) ta.focus(); } else focusOpen({ stuck: true, stuckOnly: true }); return; }
     if (d.pin) { focusOpen({ pin: d.pin }); return; }
-    if (d.filter) { FILTER = d.filter; render(); return; }
     if (act === 'copy') { var fc = PQ.find(Q, id); if (fc) { PQ.copy(fc.it[d.f], b); toast('Copied.'); } return; }
     if (act === 'copyopen') { var fo = PQ.find(Q, id); if (fo) PQ.copy(fo.it[d.f], null); window.open(d.url, '_blank', 'noopener'); toast('Message copied. Paste it in LinkedIn, then come back and tap Sent.'); return; }
     if (act === 'copytxt') { PQ.copy(d.t, null); toast('Copied.'); return; }
