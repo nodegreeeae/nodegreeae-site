@@ -10,16 +10,16 @@
 <title>Client portal · No Degree AE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/portal/app.css?v=4">
+<link rel="stylesheet" href="/portal/app.css?v=5">
 </head>
 <body>
 <div class="app">
   <aside class="side" aria-label="Portal">
     <a class="mark" href="/portal/"><i aria-hidden="true"></i>No Degree AE</a>
     <nav class="snav" aria-label="Sections">
-      <button type="button" data-tab="today" class="on">Today</button>
-      <button type="button" data-tab="people">People</button>
-      <button type="button" data-tab="companies">Companies</button>
+      <button type="button" data-tab="today" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Today</button>
+      <button type="button" data-tab="people"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>People</button>
+      <button type="button" data-tab="companies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>Companies</button>
     </nav>
     <button class="btn primary" type="button" data-start="1" id="side-start" hidden>Start today's steps</button>
     <button class="ivcta" type="button" data-tab="interviews"><b>Got an interview?</b><span>Prep here</span></button>
@@ -403,8 +403,10 @@
   function renderToday() {
     var C = counts(), t = C.t, tot = PQ.totals(Q, S), h = '', left = C.left, mins = Math.max(1, Math.round(left * 1.5)), pct = C.total ? Math.round(100 * C.done / C.total) : 0;
     h += '<h1 class="hello">' + esc(greet()) + '</h1><p class="subline">' + (left ? plural(left, 'step') + ' left · about ' + mins + ' min' : (t.total ? 'Everything for today is done.' : 'Nothing new today. Keep an eye on replies.')) + ' · Day ' + (t.d + 1) + '</p>';
+    var head = h; h = '';
     h += '<section class="plan"><div class="planrow"><div class="stat"><div><b>' + C.done + ' / ' + C.total + '</b><small>Done today</small></div><div><b>' + tot.accepted + '</b><small>Accepted</small></div><div><b>' + tot.replies + '</b><small>Replies</small></div><div class="' + (tot.interviews ? 'hot' : '') + '"><b>' + tot.interviews + '</b><small>Interviews</small></div></div>' +
       (left && !RO ? '<button class="btn primary lg" type="button" data-start="1">' + I.play + (C.done || Object.keys(CHECKED).length ? 'Continue' : 'Start') + '</button>' : '') + '</div><div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div></section>';
+    var plan = h; h = '';
     if (!left && t.total > 0 && !t.past) {
       h += '<div class="alldone"><div class="ring">' + I.check + '</div><h3>You\'re done for today</h3><p>Tomorrow: ' + esc(teaser()) + '</p>' + (RO ? '' : '<div class="acts"><button class="btn" type="button" data-act="nextday">Open tomorrow\'s queue now</button></div>') + '</div>';
     }
@@ -445,7 +447,16 @@
     if (left && t.total > 0 && !t.past) h += '<div class="tip"><h3>Tomorrow</h3><p>' + esc(teaser()) + '</p></div>';
     h += '<button class="ivcta" type="button" data-tab="interviews"><b>Got an interview?</b><span>Prep here. Who you\'re talking to in every round, and what to say.</span></button>';
     h += '<div class="tip"><h3>Found a company you want?</h3><p>Add it at the bottom of Companies. Sam checks it before it goes in your queue.' + ((S.reqs || []).length ? ' <b>' + S.reqs.length + ' with Sam now.</b>' : '') + '</p></div></div>';
-    return h;
+    return '<div class="dash"><div class="dhead">' + head + '</div><div class="dplan">' + plan + '</div><div class="dbody">' + h + '</div>' + rail(tot) + '</div>';
+  }
+  /* Computer only: the whole funnel next to the queue. */
+  function rail(tot) {
+    var c = { sent: 0, call: 0, ref: 0 };
+    PQ.people(Q, S).forEach(function (p) { var x = st(p.it.id); if (x.done) c.sent++; if (x.call || x.talked) c.call++; if (x.referred) c.ref++; });
+    var rows = [['Requests sent', c.sent], ['Accepted', tot.accepted], ['Replies', tot.replies], ['Calls', c.call], ['Referrals', c.ref], ['Interviews', tot.interviews]], max = Math.max(1, c.sent);
+    return '<aside class="drail" aria-label="Your pipeline"><div class="rcard"><h3>Your pipeline</h3><div class="fun">' + rows.map(function (r) {
+      return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b><i><span style="width:' + Math.min(100, Math.round(100 * r[1] / max)) + '%"></span></i></div>'; }).join('') + '</div></div>' +
+      (RO ? '' : '<div class="rcard"><h3>Stuck on something?</h3><p class="lab">Send Sam a note and he\'ll text you back.</p><div><button type="button" class="btn sm" data-stuck="1">Text Sam</button></div></div>') + '</aside>';
   }
   function personRow(p, withAct) {
     var a = withAct && !RO && p.st.next, o = withAct && !RO && p.st.open;
@@ -466,7 +477,7 @@
     return '<h1 class="hello">People</h1><p class="subline">Everyone you\'ve reached out to, and where each one stands. Tap the button to move them forward.</p>' +
       '<div class="filters" role="group" aria-label="Filter">' + [['all', 'Everyone', all.length], ['talking', 'Accepted', all.filter(function (p) { return st(p.it.id).accepted; }).length], ['waiting', 'Waiting to accept', all.filter(function (p) { return !st(p.it.id).accepted; }).length]].map(function (x) {
         return '<button type="button" data-filter="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + ' · ' + x[2] + '</button>'; }).join('') + '</div>' +
-      '<div class="panel">' + (list.length ? list.map(function (p) { return personRow(p, true); }).join('') : '<p class="empty">No one here yet. Send today\'s requests first.</p>') + '</div>';
+      '<div class="panel">' + (list.length ? '<div class="rhead"><span>Person</span><span>Where it stands</span></div>' + list.map(function (p) { return personRow(p, true); }).join('') : '<p class="empty">No one here yet. Send today\'s requests first.</p>') + '</div>';
   }
   function renderCompanies() {
     var h = '<h1 class="hello">Companies</h1><p class="subline">Your list, best fit first. Tap Interview booked the moment one lands. Sam sees it right away.</p>';
@@ -476,6 +487,7 @@
     Object.keys(tiers).sort().forEach(function (tr) {
       var T = Q.tiers && Q.tiers[tr];
       h += T ? '<div class="tier"><h2>' + esc(T[0]) + '</h2><p>' + esc(T[1]) + '</p></div>' : '<div class="tier"></div>';
+      h += '<div class="cogrid">';
       tiers[tr].forEach(function (co) {
         var iv = PQ.interview(S, co), hideBump = PQ.bumpHidden(S, co);
         var items = co.items.filter(function (i) { return i.kind === 'prep' ? iv : !(i.kind === 'bump' && hideBump && !st(i.id).done); });
@@ -483,6 +495,7 @@
         var ivBox = '<div class="coinfo" style="padding-top:0"><div class="acts">' + (iv ? '<span class="tag t-ok">Interview booked</span>' + (RO ? '' : undo('co' + co.n)) : (RO ? '' : '<button type="button" class="btn sm" data-act="interview" data-id="co' + co.n + '">' + I.cal + 'Interview booked</button>')) + '</div></div>';
         h += det('co' + co.n, 'panel copanel', coHead(co, d + ' of ' + items.length, d === items.length && items.length > 0), coInfo(co) + ivBox + mgrBox(co) + items.map(function (i) { return card({ co: co, it: i }); }).join('') + addRepBox(co));
       });
+      h += '</div>';
     });
     var reqs = S.reqs || [];
     h += '<section class="sec"><div class="sech"><h2>Found a company you want?</h2></div><div class="panel"><div class="coinfo" style="padding-top:14px"><p class="lab">Paste job links or company names, one per line. Sam checks every one (score, pay, who they actually hire) before it goes in your queue.</p>' +
