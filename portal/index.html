@@ -10,7 +10,7 @@
 <title>Client portal · No Degree AE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/portal/app.css?v=5">
+<link rel="stylesheet" href="/portal/app.css?v=6">
 </head>
 <body>
 <div class="app">
@@ -387,6 +387,9 @@
     return '<section class="sec"><div class="sech"><h2>' + title + '</h2>' + (right ? '<span>' + right + '</span>' : '') + '</div>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '<div class="panel">' + inner + '</div></section>';
   }
   function cards(list) { return list.map(function (e) { return card(e, true); }).join(''); }
+  /* Today is focus-first: each list is one line until it's opened. */
+  function foldOpen(key, title, right) { var k = 'td-' + key; return '<section class="sec fold"><details data-k="' + k + '"' + (OPEN[k] ? ' open' : '') + '><summary class="sech"><h2>' + title + '</h2><span>' + esc(String(right == null ? '' : right)) + I.chev + '</span></summary>'; }
+  function fold(key, title, right, sub, inner) { return foldOpen(key, title, right) + (sub ? '<p class="sub">' + sub + '</p>' : '') + '<div class="panel">' + inner + '</div></details></section>'; }
   function greet() {
     var h = new Date().getHours(), f = first(NAME);
     if (RO) return NAME + '\'s day ' + (S.day.i + 1);
@@ -402,11 +405,11 @@
   }
   function renderToday() {
     var C = counts(), t = C.t, tot = PQ.totals(Q, S), h = '', left = C.left, mins = Math.max(1, Math.round(left * 1.5)), pct = C.total ? Math.round(100 * C.done / C.total) : 0;
-    h += '<h1 class="hello">' + esc(greet()) + '</h1><p class="subline">' + (left ? plural(left, 'step') + ' left · about ' + mins + ' min' : (t.total ? 'Everything for today is done.' : 'Nothing new today. Keep an eye on replies.')) + ' · Day ' + (t.d + 1) + '</p>';
-    var head = h; h = '';
-    h += '<section class="plan"><div class="planrow"><div class="stat"><div><b>' + C.done + ' / ' + C.total + '</b><small>Done today</small></div><div><b>' + tot.accepted + '</b><small>Accepted</small></div><div><b>' + tot.replies + '</b><small>Replies</small></div><div class="' + (tot.interviews ? 'hot' : '') + '"><b>' + tot.interviews + '</b><small>Interviews</small></div></div>' +
-      (left && !RO ? '<button class="btn primary lg" type="button" data-start="1">' + I.play + (C.done || Object.keys(CHECKED).length ? 'Continue' : 'Start') + '</button>' : '') + '</div><div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div></section>';
-    var plan = h; h = '';
+    h += '<h1 class="hello">' + esc(greet()) + '</h1>';
+    h += '<section class="plan hero"><p class="subline">' + (left ? plural(left, 'step') + ' left · about ' + mins + ' min' : (t.total ? 'Everything for today is done.' : 'Nothing new today. Keep an eye on replies.')) + ' · Day ' + (t.d + 1) + '</p>' +
+      (left && !RO ? '<button class="btn primary lg" type="button" data-start="1">' + I.play + (C.done || Object.keys(CHECKED).length ? 'Continue' : 'Start') + '</button>' : '') +
+      '<p class="herostats">' + C.done + ' of ' + C.total + ' done today · ' + tot.accepted + ' accepted · ' + tot.replies + (tot.replies === 1 ? ' reply' : ' replies') + ' · ' + tot.interviews + (tot.interviews === 1 ? ' interview' : ' interviews') + '</p>' +
+      '<div class="bar" aria-hidden="true"><span style="width:' + pct + '%"></span></div></section>';
     if (!left && t.total > 0 && !t.past) {
       h += '<div class="alldone"><div class="ring">' + I.check + '</div><h3>You\'re done for today</h3><p>Tomorrow: ' + esc(teaser()) + '</p>' + (RO ? '' : '<div class="acts"><button class="btn" type="button" data-act="nextday">Open tomorrow\'s queue now</button></div>') + '</div>';
     }
@@ -416,20 +419,20 @@
     var ck = checks(t);
     if (ck.length) {
       var on = ck.filter(function (e) { return ACC[e.it.id]; }).length;
-      h += '<section class="sec"><div class="sech"><h2>Who accepted?</h2><span>Takes 30 seconds</span></div><div class="panel"><div class="checkin"><p>Open My Network on LinkedIn, then switch on everyone who accepted. Or tap Start and go one person at a time.</p><div><a class="btn sm" href="https://www.linkedin.com/mynetwork/invitation-manager/sent/" target="_blank" rel="noopener noreferrer">' + I.ext + 'Open LinkedIn</a></div></div>' +
+      h += foldOpen('acc', 'Who accepted?', ck.length + ' to check') + '<div class="panel"><div class="checkin"><p>Open My Network on LinkedIn, then switch on everyone who accepted. Or tap Start and go one person at a time.</p><div><a class="btn sm" href="https://www.linkedin.com/mynetwork/invitation-manager/sent/" target="_blank" rel="noopener noreferrer">' + I.ext + 'Open LinkedIn</a></div></div>' +
         ck.map(function (e) { return '<div class="crow"><div class="l">' + av(e.it.name) + '<div><b>' + esc(e.it.name) + '</b><small>' + esc(e.co.name) + ' · request sent</small></div></div><button class="toggle" type="button" data-accept="' + esc(e.it.id) + '" aria-pressed="' + !!ACC[e.it.id] + '" aria-label="' + esc(e.it.name) + ' accepted"' + (RO ? ' disabled' : '') + '></button></div>'; }).join('') +
-        '<div class="cfoot"><small>' + (on ? on + ' accepted' : 'Nobody switched on yet') + '</small>' + (RO ? '' : '<button class="btn primary sm" type="button" data-act="donecheck">Done checking</button>') + '</div></div></section>';
+        '<div class="cfoot"><small>' + (on ? on + ' accepted' : 'Nobody switched on yet') + '</small>' + (RO ? '' : '<button class="btn primary sm" type="button" data-act="donecheck">Done checking</button>') + '</div></div></details></section>';
     }
-    if (t.preps.length) h += sec('Interview prep', '', 'Prep before, thank-you after. Every round is laid out under Got an interview?', cards(t.preps));
-    if (t.calls.length) h += sec('Calls first', '', 'Hiring managers. Call, then send the email right after, even if you got voicemail.', cards(t.calls));
+    if (t.preps.length) h += fold('preps', 'Interview prep', t.preps.length, 'Prep before, thank-you after. Every round is laid out under Got an interview?', cards(t.preps));
+    if (t.calls.length) h += fold('calls', 'Calls first', t.calls.length, 'Hiring managers. Call, then send the email right after, even if you got voicemail.', cards(t.calls));
     var needs = t.act.concat(t.fu);
-    if (needs.length) h += sec('Needs you', needs.length, 'They\'re waiting on you. Do these before the new ones.', cards(needs));
-    if (t.leftovers.length) h += sec('Left over', t.leftovers.length, 'From earlier days. Clear these before the new ones.', cards(t.leftovers));
-    if (t.applies.length) h += sec('Apply', '', 'A week in. Got a referral? Use their link. No referral? Apply directly today.', cards(t.applies));
-    if (t.bumps.length) h += sec('Bump the managers', '', 'It\'s been a few days. One short update each.', cards(t.bumps));
-    if (t.added.length) h += sec('More to connect with', t.added.length, 'More people at companies you\'ve already started. Same play: a request, no note.', cards(t.added));
+    if (needs.length) h += fold('needs', 'Needs you', needs.length, 'They\'re waiting on you. Do these before the new ones.', cards(needs));
+    if (t.leftovers.length) h += fold('left', 'Left over', t.leftovers.length, 'From earlier days. Clear these before the new ones.', cards(t.leftovers));
+    if (t.applies.length) h += fold('apply', 'Apply', t.applies.length, 'A week in. Got a referral? Use their link. No referral? Apply directly today.', cards(t.applies));
+    if (t.bumps.length) h += fold('bump', 'Bump the managers', t.bumps.length, 'It\'s been a few days. One short update each.', cards(t.bumps));
+    if (t.added.length) h += fold('more', 'More to connect with', t.added.length, 'More people at companies you\'ve already started. Same play: a request, no note.', cards(t.added));
     if (t.newCos.length) {
-      h += '<section class="sec"><div class="sech"><h2>New today</h2><span>Connect, no note</span></div>';
+      h += foldOpen('new', 'New today', t.newCos.length + (t.newCos.length === 1 ? ' company' : ' companies')) + '<p class="sub">Send each person a connection request. No note.</p>';
       var firstOpen = null;
       t.newCos.forEach(function (n) { if (firstOpen == null && n.items.some(function (i) { return !st(i.id).done; })) firstOpen = n.co.n; });
       t.newCos.forEach(function (n) {
@@ -439,24 +442,12 @@
           coInfo(n.co) + n.items.map(function (i) { return card({ co: n.co, it: i }); }).join('') +
           (later ? '<div class="later">' + plural(later, 'more person') .replace('persons', 'people') + ' at ' + esc(n.co.name) + ' unlock' + (later === 1 ? 's' : '') + ' in the next few days.</div>' : ''), n.co.n === firstOpen);
       });
-      h += '</section>';
+      h += '</details></section>';
     }
     var waits = t.wait.filter(function (e) { return ck.indexOf(e) < 0; });
-    if (waits.length) h += sec('Waiting on them', waits.length, 'Tap the moment something changes. Or search their name at the top.', waits.map(waitRow).join(''));
-    h += '<div class="foot">';
-    if (left && t.total > 0 && !t.past) h += '<div class="tip"><h3>Tomorrow</h3><p>' + esc(teaser()) + '</p></div>';
-    h += '<button class="ivcta" type="button" data-tab="interviews"><b>Got an interview?</b><span>Prep here. Who you\'re talking to in every round, and what to say.</span></button>';
-    h += '<div class="tip"><h3>Found a company you want?</h3><p>Add it at the bottom of Companies. Sam checks it before it goes in your queue.' + ((S.reqs || []).length ? ' <b>' + S.reqs.length + ' with Sam now.</b>' : '') + '</p></div></div>';
-    return '<div class="dash"><div class="dhead">' + head + '</div><div class="dplan">' + plan + '</div><div class="dbody">' + h + '</div>' + rail(tot) + '</div>';
-  }
-  /* Computer only: the whole funnel next to the queue. */
-  function rail(tot) {
-    var c = { sent: 0, call: 0, ref: 0 };
-    PQ.people(Q, S).forEach(function (p) { var x = st(p.it.id); if (x.done) c.sent++; if (x.call || x.talked) c.call++; if (x.referred) c.ref++; });
-    var rows = [['Requests sent', c.sent], ['Accepted', tot.accepted], ['Replies', tot.replies], ['Calls', c.call], ['Referrals', c.ref], ['Interviews', tot.interviews]], max = Math.max(1, c.sent);
-    return '<aside class="drail" aria-label="Your pipeline"><div class="rcard"><h3>Your pipeline</h3><div class="fun">' + rows.map(function (r) {
-      return '<div><span>' + r[0] + '</span><b>' + r[1] + '</b><i><span style="width:' + Math.min(100, Math.round(100 * r[1] / max)) + '%"></span></i></div>'; }).join('') + '</div></div>' +
-      (RO ? '' : '<div class="rcard"><h3>Stuck on something?</h3><p class="lab">Send Sam a note and he\'ll text you back.</p><div><button type="button" class="btn sm" data-stuck="1">Text Sam</button></div></div>') + '</aside>';
+    if (waits.length) h += fold('wait', 'Waiting on them', waits.length, 'Tap the moment something changes. Or search their name at the top.', waits.map(waitRow).join(''));
+    h += '<div class="foot"><button class="ivcta" type="button" data-tab="interviews"><b>Got an interview?</b><span>Prep here</span></button></div>';
+    return '<div class="today">' + h + '</div>';
   }
   function personRow(p, withAct) {
     var a = withAct && !RO && p.st.next, o = withAct && !RO && p.st.open;
