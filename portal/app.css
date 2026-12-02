@@ -354,14 +354,56 @@ input.ivwhen{width:auto;min-width:170px;padding:7px 10px;min-height:36px}
 .iv-d{order:4}
 .iv-b,.iv-c,.iv-d{min-width:0}
 @media (min-width:1100px){
-  body.v-interviews:not(.signed-out) .app{max-width:1320px}
-  body.v-interviews:not(.signed-out) .wrap{max-width:none}
-  body.v-interviews .top,body.v-interviews .tbar{max-width:680px}
   body.v-interviews .copanel{overflow:clip}
   .ivcols{display:grid;grid-template-columns:minmax(300px,340px) minmax(0,1fr);align-items:start}
-  .ivside{display:block;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}
+  .ivside{display:block;position:sticky;top:72px;max-height:calc(100vh - 84px);overflow-y:auto;scrollbar-width:thin}
   .ivmain{display:block;border-left:1px solid var(--line);min-height:100%}
   .ivmain>.iv-b>.ivsec:first-child{border-top:0}
   .ivside .ivfacts{grid-template-columns:1fr}
   .ivstages{flex-wrap:wrap;overflow:visible}
 }
+/* Computer: a full-width app. Sidebar pinned to the left edge, a top bar, and the work fills the screen. */
+.drail,.rhead{display:none}
+.snav button svg{display:none}
+@media (min-width:960px){
+  body:not(.signed-out){padding:0}
+  body:not(.signed-out) .app{grid-template-columns:248px minmax(0,1fr);gap:0;max-width:none;margin:0}
+  body:not(.signed-out) .side{background:var(--surface);border-right:1px solid var(--line);padding:18px 14px 16px}
+  body:not(.signed-out) .wrap{max-width:none;padding:0 32px 64px}
+  body:not(.signed-out) .top{display:flex;align-items:center;gap:16px;margin:0 -32px;padding:12px 32px;background:var(--surface)}
+  body:not(.signed-out) .top .bar1{display:flex;order:2;margin-left:auto}
+  body:not(.signed-out) .top .bar1 .mark{display:none}
+  body:not(.signed-out) .search{flex:0 1 440px;order:1}
+  body:not(.signed-out) .search input{background:var(--bg);font-size:14px;padding-top:8px;padding-bottom:8px}
+  body:not(.signed-out) #view,body:not(.signed-out) .tbar,body:not(.signed-out) .banner{max-width:1320px}
+  .side .mark{padding:0 6px}
+  .side .snav button svg{display:block;color:var(--dim)}
+  .side .snav button.on{background:var(--sunken);box-shadow:none}
+  .side .snav button.on svg{color:var(--fg)}
+  .hello{font-size:24px;margin-top:28px}
+  .plan{background:none;border:0;box-shadow:none;padding:0;margin-top:20px;gap:12px}
+  .planrow{align-items:stretch;flex-wrap:nowrap;gap:12px}
+  .stat{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .stat>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;gap:2px;align-content:start}
+  .stat b{font-size:26px;letter-spacing:-.02em;line-height:1.2}
+  .stat small{order:-1;font-size:12px;font-weight:500;color:var(--muted)}
+  .planrow>.btn.lg{min-width:150px;border-radius:12px;font-size:15px}
+  .rhead{display:flex;justify-content:space-between;padding:8px 14px;font-size:11.5px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;background:var(--sunken);border-bottom:1px solid var(--line)}
+  .rhead+.rrow{border-top:0}
+  .rrow{padding:12px 16px}
+  .subline+.panel{margin-top:16px}
+}
+@media (min-width:1200px){
+  .dash{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:28px;align-items:start}
+  .dhead,.dplan{grid-column:1/-1}
+  .drail{display:grid;gap:12px;position:sticky;top:76px;margin-top:28px}
+  .cogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+  .cogrid .panel+.panel{margin-top:0}
+}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.rcard h3{font-size:13px;font-weight:600}
+.fun{display:grid;gap:10px}
+.fun div{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px;color:var(--muted)}
+.fun b{color:var(--fg);font-variant-numeric:tabular-nums}
+.fun i{grid-column:1/-1;height:4px;border-radius:99px;background:var(--sunken);overflow:hidden}
+.fun i span{display:block;height:100%;background:var(--brand);border-radius:99px}
