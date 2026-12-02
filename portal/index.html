@@ -10,7 +10,7 @@
 <title>Client portal · No Degree AE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/portal/app.css?v=3">
+<link rel="stylesheet" href="/portal/app.css?v=4">
 </head>
 <body>
 <div class="app">
@@ -499,6 +499,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === VIEW && !b.classList.contains('linkbtn')); });
     var C = counts(); $('#side-start').textContent = C.left ? (C.done ? 'Continue' : 'Start') + ' today\'s steps · ' + C.left : 'All done today';
     $('#side-start').disabled = !C.left;
+    document.body.classList.toggle('v-interviews', VIEW === 'interviews');
     if (VIEW === 'interviews') grow(view);
   }
   /* Answer boxes are as tall as what is in them, so nothing scrolls inside a box. */
@@ -558,8 +559,8 @@
     return h + more('ivm' + co.n + sg, 'More about this round', m);
   }
   function ivStage(co, sg) {
-    var P = PREP.stages[sg], v = PQ.iv(S, co), n = co.n, at = ' data-co="' + n + '" data-stage="' + sg + '"', prep = co.items.filter(function (i) { return i.kind === 'prep'; }), h = '';
-    h += '<div class="ivsec"><h3>Who you\'re talking to</h3>' + ivWho(co, sg, P) + '</div>';
+    var P = PREP.stages[sg], v = PQ.iv(S, co), n = co.n, at = ' data-co="' + n + '" data-stage="' + sg + '"', prep = co.items.filter(function (i) { return i.kind === 'prep'; }), h = '', A, C = '', D = '';
+    A = '<div class="ivsec iv-a"><h3>Who you\'re talking to</h3>' + ivWho(co, sg, P) + '</div>';
     if (sg === 'mock') {
       h += '<div class="ivsec"><h3>How the call should go</h3>' + (co.iv && co.iv.mock ? msgBox(co.iv.mock) : '<p class="lab">Once you know who you\'re calling and what you\'re selling, send it to Sam and he\'ll build the scenario with you.</p>') +
         '<ol class="ivlist">' + P.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' +
@@ -579,15 +580,16 @@
     }
     if (P.check) h += '<div class="ivsec"><h3>Check before you say yes</h3><ul class="ivlist">' + P.check.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<div class="ivsec"><h3>What to say</h3>' + P.script.map(function (x) { return '<div><p class="lab">' + esc(x[0]) + '</p><div class="msg">' + marked(x[1]) + '</div></div>'; }).join('') + '</div>';
-    if (P.ask || P.close) h += '<div class="ivsec"><h3>End of the call</h3>' +
+    if (P.ask || P.close) C = '<div class="ivsec"><h3>End of the call</h3>' +
       (P.ask ? '<p class="lab">Ask them</p><ul class="ivlist">' + P.ask.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
       (P.close ? '<p class="lab">Then close</p><div class="msg">' + esc(P.close) + '</div>' + (P.closeAfter ? '<p class="lab">If they say no concerns: "' + esc(P.closeAfter) + '"</p>' : '') + '<div class="acts">' + copyTxt(P.close, 'Copy the close') + '</div>' : '') +
       (P.askNote || P.closeNote ? more('ive' + n + sg, 'Backups and rules', (P.askNote ? '<p class="lab">' + esc(P.askNote) + '</p>' : '') + (P.closeNote ? '<p class="lab">' + esc(P.closeNote) + '</p>' : '')) : '') + '</div>';
-    if (prep[1] && sg !== 'offer') h += '<div class="ivsec"><h3>After the call</h3><p class="lab">Send this the same day.</p>' + msgBox(prep[1].text) + '<div class="acts">' + btn('copy', prep[1].id, I.copy + 'Copy', false, 'text', true) + '</div></div>';
-    if (!RO) h += '<div class="ivsec"><div class="acts">' + (v.pass[sg] ? '<span class="tag t-ok">Passed</span><button type="button" class="undo" data-act="ivunpass"' + at + '>Undo</button>'
+    if (prep[1] && sg !== 'offer') D += '<div class="ivsec"><h3>After the call</h3><p class="lab">Send this the same day.</p>' + msgBox(prep[1].text) + '<div class="acts">' + btn('copy', prep[1].id, I.copy + 'Copy', false, 'text', true) + '</div></div>';
+    if (!RO) D += '<div class="ivsec"><div class="acts">' + (v.pass[sg] ? '<span class="tag t-ok">Passed</span><button type="button" class="undo" data-act="ivunpass"' + at + '>Undo</button>'
       : '<button type="button" class="b primary" data-act="ivpass"' + at + '>' + I.check + (sg === 'offer' ? 'I accepted the offer' : 'I passed this round') + '</button>' + (v.out ? '' : '<button type="button" class="b" data-act="ivout"' + at + '>Didn\'t move on</button>')) +
       '</div><div><button type="button" class="undo" data-act="undo" data-id="co' + n + '">Not an interview? Remove ' + esc(co.name) + ' from here</button></div></div>';
-    return h;
+    /* Phone: who, questions, end of the call, after. Desktop: who and the close stay on the left, the answers get the room on the right. */
+    return '<div class="ivcols"><div class="ivside">' + A + '<div class="iv-c">' + C + '</div></div><div class="ivmain"><div class="iv-b">' + h + '</div><div class="iv-d">' + D + '</div></div></div>';
   }
   function ivCompany(co) {
     var v = PQ.iv(S, co), cur = PQ.ivRound(S, co), sg = IVSEL[co.n] || cur, prep = co.items.filter(function (i) { return i.kind === 'prep'; });
@@ -596,7 +598,7 @@
     return det('iv' + co.n, 'panel copanel', '<summary class="cohead"><span class="t"><b>' + esc(co.name) + '<span class="score">' + esc(co.score) + '</span></b><small>' + esc(sub) + '</small></span><span class="prog">' + I.chev + '</span></summary>',
       '<div class="ivbody"><div class="ivstages" role="group" aria-label="Rounds">' + chips + '</div>' +
       (v.out && !RO ? '<div class="later">Marked as didn\'t move on. <button type="button" class="undo" data-act="ivback" data-co="' + co.n + '" data-stage="' + v.out.stage + '">Still in it? Bring it back</button></div>' : '') +
-      (prep[0] ? det('ivp' + co.n, 'ivq ivsheet', '<summary><span>Your ' + esc(co.name) + ' prep sheet</span>' + I.chev + '</summary>', '<div class="in">' + msgBox(prep[0].text) + '</div>') : '') +
+      (prep[0] && sg !== 'rec' ? det('ivp' + co.n, 'ivq ivsheet', '<summary><span>Your ' + esc(co.name) + ' prep sheet</span>' + I.chev + '</summary>', '<div class="in">' + msgBox(prep[0].text) + '</div>') : '') +
       ivStage(co, sg) + '</div>', true);
   }
   function renderInterviews() {
