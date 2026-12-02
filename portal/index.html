@@ -66,7 +66,7 @@
 <script src="/portal/supabase.js?v=2.119.0"></script>
 <script src="/portal/lib.js?v=6"></script>
 <script src="/portal/sb.js?v=6"></script>
-<script src="/portal/prep.js?v=1"></script>
+<script src="/portal/prep.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -560,14 +560,18 @@
         '<div class="ivsec"><h3>When they push back</h3>' + P.objections.map(function (o) { return '<div><p><b>' + esc(o[0]) + '</b></p><div class="msg">' + marked(o[1]) + '</div></div>'; }).join('') + '</div>';
     }
     if (P.qs) h += '<div class="ivsec"><h3>What they\'ll ask</h3>' + P.qs.map(function (k) {
-      var q = PREP.q[k], key = ansKey(co, k), val = ansVal(key);
-      return det('ivq' + n + sg + k, 'ivq', '<summary><span>' + esc(q[0].replace('this company', co.name)) + '</span>' + (val ? '<span class="tick">Written</span>' : I.chev) + '</summary>',
-        '<div class="in"><p class="lab">' + esc(q[1]) + '</p><textarea class="plaintext ans" data-a="' + key + '" maxlength="3000" placeholder="Write your answer here. It saves on its own, and Sam can read it."' + (RO ? ' disabled' : '') + '>' + esc(val) + '</textarea></div>');
+      var q = PREP.q[k], key = ansKey(co, k), val = ansVal(key), ex = q[2] ? q[2].replace(/\[Company\]/g, co.name) : '';
+      return det('ivq' + n + sg + k, 'ivq', '<summary><span>' + esc(q[0].replace('this company', co.name)) + '</span>' + (val ? (PQ.hasBlank(val) ? '<span class="fill">Fill in the blanks</span>' : '<span class="tick">Written</span>') : I.chev) + '</summary>',
+        '<div class="in"><p class="lab">' + esc(q[1]) + '</p>' +
+        (ex ? '<p class="lab"><b>Start from this.</b> Swap the highlighted parts for your own facts, then say it out loud until it sounds like you.</p><div class="msg">' + marked(ex) + '</div>' +
+          (RO || val ? '' : '<div class="acts"><button type="button" class="b sm" data-act="ansfill" data-a="' + key + '" data-t="' + esc(ex) + '">Put this in my answer</button></div>') : '') +
+        '<textarea class="plaintext ans" data-a="' + key + '" maxlength="3000" placeholder="Write your answer here. It saves on its own, and Sam can read it."' + (RO ? ' disabled' : '') + '>' + esc(val) + '</textarea></div>');
     }).join('') + '</div>';
     if (P.check) h += '<div class="ivsec"><h3>Check before you say yes</h3><ul class="ivlist">' + P.check.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<div class="ivsec"><h3>What to say</h3>' + P.script.map(function (x) { return '<div><p class="lab">' + esc(x[0]) + '</p><div class="msg">' + marked(x[1]) + '</div></div>'; }).join('') + '</div>';
-    if (P.ask) h += '<div class="ivsec"><h3>Ask them</h3><ul class="ivlist">' + P.ask.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-    if (P.close) h += '<div class="ivsec"><h3>Close with</h3><div class="msg">' + esc(P.close) + '</div><div class="acts">' + copyTxt(P.close) + '</div></div>';
+    if (P.ask) h += '<div class="ivsec"><h3>Ask them</h3><ul class="ivlist">' + P.ask.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' + (P.askNote ? '<p class="lab">' + esc(P.askNote) + '</p>' : '') + '</div>';
+    if (P.close) h += '<div class="ivsec"><h3>Close with</h3><div class="msg">' + esc(P.close) + '</div><div class="acts">' + copyTxt(P.close) + '</div>' + (P.closeNote ? '<p class="lab">' + esc(P.closeNote) + '</p>' : '') +
+      (P.closeAfter ? '<p class="lab">If they say no concerns:</p><div class="msg">' + esc(P.closeAfter) + '</div>' : '') + '</div>';
     if (prep[1] && sg !== 'offer') h += '<div class="ivsec"><h3>After the call</h3><p class="lab">Send this the same day.</p>' + msgBox(prep[1].text) + '<div class="acts">' + btn('copy', prep[1].id, I.copy + 'Copy', false, 'text', true) + '</div></div>';
     if (!RO) h += '<div class="ivsec"><div class="acts">' + (v.pass[sg] ? '<span class="tag t-ok">Passed</span><button type="button" class="undo" data-act="ivunpass"' + at + '>Undo</button>'
       : '<button type="button" class="b primary" data-act="ivpass"' + at + '>' + I.check + (sg === 'offer' ? 'I accepted the offer' : 'I passed this round') + '</button>' + (v.out ? '' : '<button type="button" class="b" data-act="ivout"' + at + '>Didn\'t move on</button>')) +
@@ -697,6 +701,7 @@
     if (act === 'copy') { var fc = PQ.find(Q, id); if (fc) { PQ.copy(fc.it[d.f], b); toast('Copied.'); } return; }
     if (act === 'copyopen') { var fo = PQ.find(Q, id); if (fo) PQ.copy(fo.it[d.f], null); window.open(d.url, '_blank', 'noopener'); toast('Message copied. Paste it in LinkedIn, then come back and tap Sent.'); return; }
     if (act === 'copytxt') { PQ.copy(d.t, null); toast('Copied.'); return; }
+    if (act === 'ansfill') { if (RO) return; var fk = d.a, ft = String(d.t || '').slice(0, 3000); if (!S.ans) S.ans = {}; S.ans[fk] = ft; delete ANSDRAFT[fk]; outbox.push({ body: { op: 'ans', k: fk, text: ft } }); pump(); rerender(); toast('Added. Now make it yours.'); return; }
     if (act === 'ivstage') { IVSEL[d.co] = d.stage; rerender(); return; }
     if (act === 'fclose') { focusClose(); return; }
     if (act === 'funpin') { F.pin = null; F.cur = null; renderFocus(); return; }
