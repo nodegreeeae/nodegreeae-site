@@ -10,7 +10,7 @@
 <title>Client portal · No Degree AE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/portal/app.css?v=8">
+<link rel="stylesheet" href="/portal/app.css?v=9">
 </head>
 <body>
 <div class="app">
@@ -22,7 +22,7 @@
       <button type="button" data-tab="companies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>Companies</button>
     </nav>
     <button class="btn primary" type="button" data-start="1" id="side-start" hidden>Start today's steps</button>
-    <button class="ivcta" type="button" data-tab="interviews"><b>Got an interview?</b><span>Prep here</span></button>
+    <button class="ivcta" type="button" data-tab="interviews"><b>Interview prep</b><span>Get your answers ready</span></button>
     <div class="grow"></div>
     <div class="links">
       <button class="linkbtn" type="button" data-stuck="1">Stuck? Text Sam</button>
@@ -423,7 +423,7 @@
         ck.map(function (e) { return '<div class="crow"><div class="l">' + av(e.it.name) + '<div><b>' + esc(e.it.name) + '</b><small>' + esc(e.co.name) + ' · request sent</small></div></div><button class="toggle" type="button" data-accept="' + esc(e.it.id) + '" aria-pressed="' + !!ACC[e.it.id] + '" aria-label="' + esc(e.it.name) + ' accepted"' + (RO ? ' disabled' : '') + '></button></div>'; }).join('') +
         '<div class="cfoot"><small>' + (on ? on + ' accepted' : 'Nobody switched on yet') + '</small>' + (RO ? '' : '<button class="btn primary sm" type="button" data-act="donecheck">Done checking</button>') + '</div></div></details></section>';
     }
-    if (t.preps.length) h += fold('preps', 'Interview prep', t.preps.length, 'Prep before, thank-you after. Every round is laid out under Got an interview?', cards(t.preps));
+    if (t.preps.length) h += fold('preps', 'Interview prep', t.preps.length, 'Prep before, thank-you after. Every round is laid out under Interviews.', cards(t.preps));
     if (t.calls.length) h += fold('calls', 'Calls first', t.calls.length, 'Hiring managers. Call, then send the email right after, even if you got voicemail.', cards(t.calls));
     var needs = t.act.concat(t.fu);
     if (needs.length) h += fold('needs', 'Needs you', needs.length, 'They\'re waiting on you. Do these before the new ones.', cards(needs));
@@ -446,7 +446,7 @@
     }
     var waits = t.wait.filter(function (e) { return ck.indexOf(e) < 0; });
     if (waits.length) h += fold('wait', 'Waiting on them', waits.length, 'Tap the moment something changes. Or search their name at the top.', waits.map(waitRow).join(''));
-    h += '<div class="foot"><button class="ivcta" type="button" data-tab="interviews"><b>Got an interview?</b><span>Prep here</span></button></div>';
+    h += '<div class="foot"><button class="ivcta" type="button" data-tab="interviews"><b>Interview prep</b><span>Get your answers ready</span></button></div>';
     return '<div class="today">' + h + '</div>';
   }
   function personRow(p, withAct) {
@@ -530,9 +530,12 @@
 
   /* ---------- interviews ---------- */
   var IVSEL = {}, IVWHO = {}, ANSDRAFT = {};
-  function coBy(n) { return Q.companies.filter(function (c) { return String(c.n) === String(n); })[0]; }
+  /* Prep works before any interview is booked: GEN stands in for the company. */
+  var GEN = { n: 'g', name: '', gen: true, items: [] };
+  function coBy(n) { return String(n) === 'g' ? GEN : Q.companies.filter(function (c) { return String(c.n) === String(n); })[0]; }
+  function coOnly(k) { return k === 'why_co' || k === 'know'; }
   function niceDate(d) { var p = String(d).split('-'); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); }
-  function ansKey(co, k) { return (k === 'why_co' || k === 'know') ? 'c' + co.n + '_' + k : k; }
+  function ansKey(co, k) { return coOnly(k) ? 'c' + co.n + '_' + k : k; }
   function ansBase(key) { var a = S.ans || {}, qa = Q.answers || {}; return a[key] != null ? a[key] : (qa[key] || ''); }
   function ansVal(key) { return ANSDRAFT[key] != null ? ANSDRAFT[key] : ansBase(key); }
   function copyTxt(text, label) { return '<button type="button" class="b sm" data-act="copytxt" data-t="' + esc(text) + '">' + I.copy + esc(label || 'Copy') + '</button>'; }
@@ -560,10 +563,12 @@
   }
   function more(key, label, body) { return det(key, 'ivmore', '<summary>' + esc(label) + I.chev + '</summary>', '<div class="in">' + body + '</div>'); }
   function ivDone(co, k) { var v = ansVal(ansKey(co, k)); return !!v && !PQ.hasBlank(v); }
-  function ivCount(co, sg) { return (PREP.stages[sg].qs || []).filter(function (k) { return ivDone(co, k); }).length; }
+  /* The questions that count toward "written". The two about the company only count once there is one. */
+  function ivQs(co, sg) { return (PREP.stages[sg].qs || []).filter(function (k) { return !(co.gen && coOnly(k)); }); }
+  function ivCount(co, sg) { return ivQs(co, sg).filter(function (k) { return ivDone(co, k); }).length; }
   function ivName(co, sg, P) {
     var p = ivPerson(co, sg);
-    return (p ? av(p.name) : taskAv('prep')) + '<div><b>' + esc(p ? p.name : P.who) + '</b><small>' + esc(p ? p.role : 'Check your calendar invite for the name.') + '</small></div>';
+    return (p ? av(p.name) : taskAv('prep')) + '<div><b>' + esc(p ? p.name : P.who) + '</b><small>' + esc(p ? p.role : co.gen ? '' : 'Check your calendar invite for the name.') + '</small></div>';
   }
   function ivNotes(co, sg) { var n = co.iv && co.iv[sg] && co.iv[sg].notes; return n && n.length ? '<ul class="ivlist">' + n.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; }
   /* Everything about the round that isn't needed at a glance. */
@@ -587,13 +592,15 @@
   }
   /* One answer: the tip, the box (starting from the example), and how to answer behind a toggle. */
   function ivAnswer(co, sg, k, pre) {
-    var q = PREP.q[k], key = ansKey(co, k), val = ansVal(key), ex = q[2] ? q[2].replace(/\[Company\]/g, co.name) : '', blank = PQ.hasBlank(val);
+    var q = PREP.q[k], key = ansKey(co, k), val = ansVal(key), ex = q[2] ? (co.gen ? q[2] : q[2].replace(/\[Company\]/g, co.name)) : '', blank = PQ.hasBlank(val);
+    if (co.gen && coOnly(k)) return (q[3] ? '<p class="lab">' + esc(q[3]) + '</p>' : '') + (ex ? '<div class="msg">' + marked(ex) + '</div>' : '') +
+      '<p class="fill">You write this one for each company. It shows up with their name the moment you add an interview.</p>' + more(pre + co.n + sg + k, 'How to answer', '<p class="lab">' + esc(q[1]) + '</p>');
     return (q[3] ? '<p class="lab">' + esc(q[3]) + '</p>' : ex ? '' : '<p class="lab">' + esc(q[1]) + '</p>') +
       '<textarea class="plaintext ans" data-a="' + key + '" maxlength="3000" placeholder="Write your answer here. It saves on its own, and Sam can read it."' + (RO ? ' disabled' : '') + '>' + esc(val || (RO ? '' : ex)) + '</textarea>' +
       (ex && (!val || blank) && !RO ? '<p class="fill">' + (PQ.hasBlank(val || ex) ? 'Swap everything in [brackets] for your own facts.' : 'Make it sound like you.') + ' It saves when you edit it.</p>' : '') +
       (q[3] || ex ? more(pre + co.n + sg + k, 'How to answer', '<p class="lab">' + esc(q[1]) + '</p>') : '');
   }
-  function ivQTitle(co, k) { return PREP.q[k][0].replace('this company', co.name); }
+  function ivQTitle(co, k) { return co.gen ? PREP.q[k][0] : PREP.q[k][0].replace('this company', co.name); }
   function ivHow(co, P) {
     return (co.iv && co.iv.mock ? msgBox(co.iv.mock) : '<p class="lab">Once you know who you\'re calling and what you\'re selling, send it to Sam and he\'ll build the scenario with you.</p>') +
       '<ol class="ivlist">' + P.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
@@ -638,17 +645,24 @@
     if (after) h += ivLine(co, 'after' + sg, sg === 'offer' ? 'When you decide' : 'After the call', v.pass[sg] ? 'Passed' : '', ivBox(after));
     return '<div class="ivco">' + h + '</div>';
   }
+  /* No interview booked yet: one card for the next round to get ready, then a line per round. */
+  function ivGeneral() {
+    var rounds = PQ.IV.map(function (r) { var t = ivQs(GEN, r[0]).length; return { k: r[0], name: r[1], total: t, ready: ivCount(GEN, r[0]) }; });
+    var any = rounds.some(function (r) { return r.ready; }), nx = rounds.filter(function (r) { return r.total && r.ready < r.total; })[0] || rounds[0];
+    var h = '<section class="plan hero ivcard"><p class="subline">Get ready before the call comes</p><p class="ivworry">Recruiters call with a day\'s notice. Write your answers now and they carry into every interview.</p>' +
+      (RO ? '' : '<button class="btn primary lg" type="button" data-act="prep" data-co="g" data-stage="' + nx.k + '">' + I.play + (any ? 'Continue prep' : 'Start prep') + '</button>') +
+      '<p class="herostats">' + esc(nx.name) + (nx.total ? ' · ' + nx.ready + ' of ' + nx.total + ' answers written' : '') + '</p>' + (nx.total ? '<div class="bar" aria-hidden="true"><span style="width:' + Math.round(100 * nx.ready / nx.total) + '%"></span></div>' : '') + '</section>';
+    h += '<section class="sec"><div class="sech"><h2>The rounds</h2><span>Tap one to prep it</span></div>' + rounds.map(function (r) {
+      return '<button type="button" class="rline" data-act="prep" data-co="g" data-stage="' + r.k + '"><b>' + r.name + '</b><span>' + (r.total ? r.ready + ' of ' + r.total : '') + I.chev + '</span></button>'; }).join('') + '</section>';
+    return h;
+  }
   function renderInterviews() {
     var on = Q.companies.filter(function (co) { return PQ.interview(S, co); }), off = Q.companies.filter(function (co) { return !PQ.interview(S, co); });
-    var h = '<h1 class="hello">Interview prep</h1>';
-    if (!on.length) h += '<p class="subline">Every round is a different person with a different worry.</p>';
-    h += on.map(ivCompany).join('');
+    var h = '<h1 class="hello">Interview prep</h1>' + (on.length ? on.map(ivCompany).join('') : ivGeneral());
     var list = off.map(function (co) {
       return '<div class="rrow"><div class="l"><div><b>' + esc(co.name) + '</b><small>' + coMeta(co) + '</small></div></div>' + (RO ? '' : '<span class="r"><button type="button" class="btn sm" data-act="interview" data-id="co' + co.n + '">I got an interview</button></span>') + '</div>'; }).join('');
-    if (off.length && on.length) { if (!RO) h += '<section class="sec">' + det('ivadd', 'panel ivmore ivadd', '<summary>Got another interview? Add it' + I.chev + '</summary>', list) + '</section>'; }
-    else if (off.length) h += '<section class="sec"><div class="sech"><h2>Which company is it?</h2><span>Sam sees it right away</span></div><div class="panel">' + list + '</div></section>';
-    if (!on.length) h += '<section class="sec"><div class="sech"><h2>The rounds</h2><span>Who you meet, and what you sell them</span></div><div class="panel">' + PQ.IV.map(function (s) { var P = PREP.stages[s[0]];
-      return '<div class="rrow"><div class="l"><div><b>' + s[1] + '</b><small class="wrap2">' + esc(P.who) + ' ' + esc(P.sell) + '</small></div></div></div>'; }).join('') + '</div></section>';
+    if (off.length && !RO) h += '<section class="sec">' + det('ivadd', 'panel ivmore ivadd', '<summary>' + (on.length ? 'Got another interview? Add it' : 'Got an interview? Pick the company') + I.chev + '</summary>',
+      (on.length ? '' : '<p class="lab ivaddnote">Sam sees it right away, and your prep fills in with their name and who you\'re talking to.</p>') + list) + '</section>';
     return '<div class="today ivpage">' + h + '</div>';
   }
 
@@ -665,7 +679,7 @@
   }
   function prepOpen(n, sg) {
     var co = coBy(n), list = prepSteps(co, sg), at = PREPAT[n + sg], i;
-    if (at == null || at >= list.length - 1) { at = 0; if (ivCount(co, sg)) for (i = 0; i < list.length; i++) if (list[i].t === 'q' && !ivDone(co, list[i].k)) { at = i; break; } }
+    if (at == null || at >= list.length - 1) { at = 0; if (ivCount(co, sg)) for (i = 0; i < list.length; i++) if (list[i].t === 'q' && !(co.gen && coOnly(list[i].k)) && !ivDone(co, list[i].k)) { at = i; break; } }
     focusOpen({ prep: { co: n, sg: sg, i: at } });
   }
   /* Keep whatever is typed in a box that hasn't fired its own change yet. */
@@ -678,7 +692,7 @@
   function prepKeep() { Array.prototype.forEach.call(focusEl.querySelectorAll('textarea.ans'), function (t) { if (ANSDRAFT[t.getAttribute('data-a')] != null) saveAns(t); }); }
   function renderPrep() {
     var p = F.prep, co = coBy(p.co), sg = p.sg, P = PREP.stages[sg], list = prepSteps(co, sg), i = Math.max(0, Math.min(p.i, list.length - 1)), s = list[i], last = i === list.length - 1;
-    var label = PQ.ivLabel(sg), at = ' data-co="' + co.n + '" data-stage="' + sg + '"', kind = '', body = '', total = (P.qs || []).length, ready = ivCount(co, sg), sig = i + '|' + F.stuck, a = document.activeElement;
+    var label = PQ.ivLabel(sg), at = ' data-co="' + co.n + '" data-stage="' + sg + '"', kind = '', body = '', total = ivQs(co, sg).length, ready = ivCount(co, sg), sig = i + '|' + F.stuck, a = document.activeElement;
     if (p.sig === sig && a && a.tagName === 'TEXTAREA' && focusEl.contains(a)) return;
     p.i = i; p.sig = sig; PREPAT[co.n + sg] = i;
     if (s.t === 'who') {
@@ -689,8 +703,8 @@
       var o = P.objections[s.i]; kind = 'When they push back · ' + (s.i + 1) + ' of ' + P.objections.length;
       body = '<h3 class="pq">' + esc(o[0]) + '</h3><p class="lab">You say</p><div class="msg">' + marked(o[1]) + '</div>';
     } else if (s.t === 'q') {
-      var val = ansVal(ansKey(co, s.k));
-      kind = 'Question ' + (s.i + 1) + ' of ' + total + (val ? (PQ.hasBlank(val) ? ' <span class="fill">Fill in the blanks</span>' : ' <span class="tick">Written</span>') : '');
+      var val = co.gen && coOnly(s.k) ? '' : ansVal(ansKey(co, s.k));
+      kind = 'Question ' + (s.i + 1) + ' of ' + P.qs.length + (val ? (PQ.hasBlank(val) ? ' <span class="fill">Fill in the blanks</span>' : ' <span class="tick">Written</span>') : '');
       body = '<h3 class="pq">' + esc(ivQTitle(co, s.k)) + '</h3>' + ivAnswer(co, sg, s.k, 'pvh');
     } else if (s.t === 'check') { kind = 'Check before you say yes'; body = '<ul class="ivlist">' + P.check.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
     } else if (s.t === 'say') { kind = 'What to say'; body = P.script.map(function (x) { return '<div><p class="lab">' + esc(x[0]) + '</p><div class="msg">' + marked(x[1]) + '</div></div>'; }).join('');
@@ -701,9 +715,9 @@
         (total ? (ready === total ? 'All ' + total + ' answers are written. Say them out loud until they sound like you.' : ready + ' of ' + total + ' answers written. Finish the rest before the call.') : 'Run it out loud once before the call.') + '</p></div>';
     }
     if (last && sg !== 'offer' && !RO) body += '<div class="acts" style="justify-content:center"><button class="btn lg" type="button" data-act="ivmock"' + at + '>Ask Sam for a mock</button></div>';
-    focusEl.innerHTML = '<div class="fhead"><span>' + esc(co.name) + ' · ' + (i + 1) + ' of ' + list.length + '</span><button class="linkbtn" type="button" data-act="fclose">' + I.x + 'Close</button></div>' +
+    focusEl.innerHTML = '<div class="fhead"><span>' + esc(co.gen ? label : co.name) + ' · ' + (i + 1) + ' of ' + list.length + '</span><button class="linkbtn" type="button" data-act="fclose">' + I.x + 'Close</button></div>' +
       '<div class="fbar"><div class="bar"><span style="width:' + Math.round(100 * i / (list.length - 1)) + '%"></span></div></div>' +
-      '<div class="fmid"><div class="fcard"><div class="fkind">' + kind + '</div>' + body + '</div>' + stuckBox(co.name + ' ' + label.toLowerCase()) + '</div>' +
+      '<div class="fmid"><div class="fcard"><div class="fkind">' + kind + '</div>' + body + '</div>' + stuckBox((co.gen ? 'the ' : co.name + ' ') + label.toLowerCase()) + '</div>' +
       '<div class="ffoot pfoot"><button class="linkbtn" type="button" data-act="pback"' + (i ? '' : ' disabled') + '>Back</button>' + (RO ? '' : '<button class="linkbtn" type="button" data-act="stuck">Stuck? Text Sam</button>') +
       (last ? '<button class="btn primary lg" type="button" data-act="fclose">Done</button>' : '<button class="btn primary lg" type="button" data-act="pnext">' + (i ? 'Next' : 'Start') + '</button>') + '</div>';
     grow(focusEl);
@@ -776,7 +790,7 @@
     var me = PQ.me() || {}, nm = NAME || me.name || me.email || '';
     $('#acctbtn').innerHTML = av(nm);
     $('#menu').innerHTML = '<div class="who"><b>' + esc(nm) + '</b><span>' + esc(me.email || '') + '</span></div>' +
-      (RO ? '' : '<button type="button" data-stuck="1">Stuck? Text Sam</button>') + '<button type="button" data-tab="interviews">Got an interview? Prep here</button>' +
+      (RO ? '' : '<button type="button" data-stuck="1">Stuck? Text Sam</button>') + '<button type="button" data-tab="interviews">Interview prep</button>' +
       (me.role === 'admin' ? '<a href="/portal/hq.html">Clients dashboard</a>' + (RO ? '<a href="/portal/">My test page</a>' : '') : '') +
       '<button type="button" data-signout="1">Sign out</button>';
     $('#side-me').innerHTML = av(nm) + '<div><b>' + esc(nm) + '</b><span>' + esc(LABEL || me.email || '') + (Q ? ' · ' + plural(Q.companies.length, 'company').replace('companys', 'companies') : '') + '</span></div>';
@@ -814,7 +828,7 @@
     if (act === 'copytxt') { PQ.copy(d.t, null); toast('Copied.'); return; }
     if (act === 'ivstage') { IVSEL[d.co] = d.stage; OPEN['ivr' + d.co] = false; rerender(); return; }
     if (act === 'fclose') { focusClose(); return; }
-    if (act === 'prep') { prepOpen(Number(d.co), d.stage); return; }
+    if (act === 'prep') { prepOpen(d.co, d.stage); return; }
     if ((act === 'pnext' || act === 'pback') && F.prep) { prepKeep(); F.prep.i += act === 'pnext' ? 1 : -1; renderFocus(); focusEl.scrollTop = 0; return; }
     if (act === 'funpin') { F.pin = null; F.cur = null; renderFocus(); return; }
     if (act === 'stuckcancel') { F.stuck = false; F.note = ''; if (F.stuckOnly) focusClose(); else renderFocus(); return; }
@@ -833,7 +847,7 @@
       ivSet(Number(d.co), d.stage, { who: { name: wn.slice(0, 60), url: (wv.url || '').trim() } }); IVWHO[wk] = {}; OPEN[wk] = false;
       toast('Saved. Sam will add what to know about ' + first(wn) + '.'); rerender(); return;
     }
-    if (act === 'ivmock') { var mc = coBy(d.co), mw = PQ.iv(S, mc).when[d.stage]; sendStuck('Mock please: ' + mc.name + ', ' + PQ.ivLabel(d.stage) + (mw ? ' on ' + mw : ', no date yet')); toast('Sent. Sam will text you a time for the mock.'); return; }
+    if (act === 'ivmock') { var mc = coBy(d.co), mw = PQ.iv(S, mc).when[d.stage]; sendStuck('Mock please: ' + (mc.gen ? '' : mc.name + ', ') + PQ.ivLabel(d.stage) + (mc.gen ? ', no interview booked yet' : mw ? ' on ' + mw : ', no date yet')); toast('Sent. Sam will text you a time for the mock.'); return; }
     if (act === 'ivpass' || act === 'ivunpass' || act === 'ivout' || act === 'ivback') {
       ivSet(Number(d.co), d.stage, act === 'ivpass' ? { pass: true } : act === 'ivunpass' ? { pass: false } : act === 'ivout' ? { out: true } : { out: false });
       if (act === 'ivpass') { delete IVSEL[d.co]; toast(d.stage === 'offer' ? 'Huge. Text Sam.' : 'Nice. Next up: ' + PQ.ivLabel(PQ.ivRound(S, coBy(d.co))) + '.'); }
@@ -862,7 +876,7 @@
     if (act === 'undo') tap(id, null, true);
     else if (act === 'booked') tap(id, ['done', 'booked']);
     else tap(id, [act]);
-    if (act === 'interview') { VIEW = 'interviews'; toast('Sam got a heads up. Your prep is right here.'); }
+    if (act === 'interview') { VIEW = 'interviews'; OPEN.ivadd = false; toast('Sam got a heads up. Your prep is right here.'); }
     if (F.on) { renderFocus(); var fm = focusEl.querySelector('.fmid'); if (fm) fm.scrollTop = 0; focusEl.scrollTop = 0; }
     var y = window.scrollY; render();
     window.scrollTo(0, (act === 'interview' || (wasLeft && !counts().left && VIEW === 'today')) ? 0 : y);
