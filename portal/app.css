@@ -422,3 +422,10 @@ input.ivwhen{width:auto;min-width:170px;padding:7px 10px;min-height:36px}
 .coline>.mgrbox{margin-top:0}
 .copanel>.addrep>summary{color:var(--fg);font-size:13.5px}
 .copanel>.addrep>summary .lab{font-size:12.5px;color:var(--dim);font-weight:400}
+.rline{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.rline+.rline{margin-top:8px}
+.rline b{font-size:14px;font-weight:600}
+.rline span{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rline .chev{color:var(--dim)}
+.rline:hover{border-color:var(--dim)}
+.ivaddnote{padding:0 16px 10px}
