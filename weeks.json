@@ -1,6 +1,102 @@
 {
   "weeks": [
     {
+      "id": "2026-12-07",
+      "label": "Week of Dec 7, 2026",
+      "jobs": [
+        {
+          "company": "Ramp",
+          "score": "93.9",
+          "role": "SDR, SMB",
+          "city": "New York / San Francisco (hybrid)",
+          "pay": "$85-105K",
+          "note": "Pay from Ramp's job board",
+          "url": "https://www.linkedin.com/jobs/view/4481766766"
+        },
+        {
+          "company": "Paperless Parts",
+          "score": "90.2",
+          "role": "BDR",
+          "city": "Boston (on-site)",
+          "pay": "$65-82K incl. commission",
+          "note": "5 days in office",
+          "url": "https://www.linkedin.com/jobs/view/4488271006"
+        },
+        {
+          "company": "MaintainX",
+          "score": "90.1",
+          "role": "BDR (Outbound)",
+          "city": "Raleigh, NC",
+          "pay": "$87.5-96.5K OTE",
+          "note": "In office 4 days. Bachelor's degree",
+          "url": "https://www.linkedin.com/jobs/view/4435484668"
+        },
+        {
+          "company": "Buyers Edge Platform",
+          "score": "89.1",
+          "role": "SDR",
+          "city": "Waltham, MA (hybrid)",
+          "pay": "$45K base + commission",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4475700434"
+        },
+        {
+          "company": "AppFolio",
+          "score": "87.3",
+          "role": "BDR, SMB",
+          "city": "Dallas area (hybrid)",
+          "pay": "$76.5K OTE",
+          "note": "1+ yr sales experience",
+          "url": "https://www.linkedin.com/jobs/view/4481227043"
+        },
+        {
+          "company": "Ardoq",
+          "score": "86.7",
+          "role": "BDR",
+          "city": "New York (hybrid)",
+          "pay": "$75K base + commission",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4495294022"
+        },
+        {
+          "company": "Sunbit",
+          "score": "86.3",
+          "role": "SDR",
+          "city": "Los Angeles (on-site)",
+          "pay": "",
+          "note": "Pay not listed. Cold-calling experience",
+          "url": "https://www.linkedin.com/jobs/view/4497566815"
+        },
+        {
+          "company": "Everlaw",
+          "score": "85.9",
+          "role": "SDR",
+          "city": "Oakland (hybrid)",
+          "pay": "$90K OTE",
+          "note": "1+ yr SaaS lead gen",
+          "url": "https://www.linkedin.com/jobs/view/4438247691"
+        },
+        {
+          "company": "Motive",
+          "score": "85.7",
+          "role": "SDR",
+          "city": "Nashville",
+          "pay": "$85K OTE",
+          "note": "Bachelor's degree required",
+          "url": "https://www.linkedin.com/jobs/view/4452859858"
+        },
+        {
+          "company": "Rippling",
+          "score": "85.4",
+          "role": "SDR, Outbound",
+          "city": "Chicago (hybrid, 3 days)",
+          "pay": "",
+          "note": "Pay not listed",
+          "url": "https://www.linkedin.com/jobs/view/4481566061"
+        }
+      ]
+    },
+    {
       "id": "2026-11-30",
       "label": "Week of Nov 30, 2026",
       "jobs": [
@@ -386,6 +482,102 @@
     }
   ],
   "remote": [
+    {
+      "id": "2026-12-07",
+      "label": "Week of Dec 7, 2026",
+      "jobs": [
+        {
+          "company": "Connecteam",
+          "score": "93.0",
+          "role": "Expansion SDR",
+          "city": "Remote (FL, GA, NC, SC, UT)",
+          "pay": "",
+          "note": "Pay not listed. 1-2 yrs client-facing sales",
+          "url": "https://www.linkedin.com/jobs/view/4496337922"
+        },
+        {
+          "company": "Mercury",
+          "score": "92.3",
+          "role": "SDR",
+          "city": "Remote (or SF / NY / Portland)",
+          "pay": "$64-89K base",
+          "note": "Base depends on location. 1 yr sales",
+          "url": "https://www.linkedin.com/jobs/view/4462550738"
+        },
+        {
+          "company": "Outbuild",
+          "score": "92.0",
+          "role": "SDR, Outbound",
+          "city": "Remote",
+          "pay": "$81.6K OTE ($60K base)",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4496227047"
+        },
+        {
+          "company": "Grafana Labs",
+          "score": "88.2",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "$80.75-83.65K OTE",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4497838617"
+        },
+        {
+          "company": "Cribl",
+          "score": "87.9",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "$56.6-63K base",
+          "note": "1-3 yrs prospecting",
+          "url": "https://www.linkedin.com/jobs/view/4444178633"
+        },
+        {
+          "company": "OnBoard",
+          "score": "87.7",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "",
+          "note": "Pay not listed. 1+ yr sales development",
+          "url": "https://www.linkedin.com/jobs/view/4498178720"
+        },
+        {
+          "company": "ActivTrak",
+          "score": "87.3",
+          "role": "Enterprise SDR",
+          "city": "Remote",
+          "pay": "$87.5K OTE",
+          "note": "1+ yr sales or SDR",
+          "url": "https://www.linkedin.com/jobs/view/4498814258"
+        },
+        {
+          "company": "Cin7",
+          "score": "86.1",
+          "role": "BDR, Payments",
+          "city": "Remote / Denver",
+          "pay": "$60-65K base + $25K commission",
+          "note": "Listed in Denver, came up under LinkedIn's remote filter",
+          "url": "https://www.linkedin.com/jobs/view/4498810333"
+        },
+        {
+          "company": "FormAssembly",
+          "score": "83.7",
+          "role": "SDR",
+          "city": "Remote",
+          "pay": "$75-85K OTE",
+          "note": "",
+          "url": "https://www.linkedin.com/jobs/view/4498226893"
+        },
+        {
+          "company": "Fleetio",
+          "score": "82.8",
+          "role": "Outbound SDR",
+          "city": "Remote",
+          "pay": "",
+          "note": "Pay not listed. 1+ yr outbound",
+          "url": "https://www.linkedin.com/jobs/view/4490392269"
+        }
+      ]
+    },
     {
       "id": "2026-11-30",
       "label": "Week of Nov 30, 2026",
